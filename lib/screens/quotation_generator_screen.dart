@@ -1,0 +1,375 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../core/theme/theme.dart';
+import '../widgets/widgets.dart';
+
+class QuotationGeneratorScreen extends StatefulWidget {
+  const QuotationGeneratorScreen({super.key});
+
+  @override
+  State<QuotationGeneratorScreen> createState() => _QuotationGeneratorScreenState();
+}
+
+class _QuotationGeneratorScreenState extends State<QuotationGeneratorScreen> {
+  final _clientNameController = TextEditingController();
+  final _guestCountController = TextEditingController(text: '100');
+  final _amountController = TextEditingController(text: '50000');
+  final _notesController = TextEditingController();
+
+  DateTime _selectedDate = DateTime.now().add(const Duration(days: 7));
+  String _eventType = 'Marriage';
+
+  final List<String> _eventTypes = [
+    'Birthday',
+    'Marriage',
+    'Corporate',
+    'Housewarming',
+    'Religious',
+    'Custom',
+  ];
+
+  @override
+  void dispose() {
+    _clientNameController.dispose();
+    _guestCountController.dispose();
+    _amountController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(const Duration(days: 365 * 2)),
+    );
+    if (picked != null) {
+      setState(() => _selectedDate = picked);
+    }
+  }
+
+  void _showActionSnackBar(String action) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$action coming soon!'),
+        backgroundColor: AppColors.primary,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text('Generate Quotation'),
+        backgroundColor: AppColors.card,
+        surfaceTintColor: Colors.transparent,
+      ),
+      body: SingleChildScrollView(
+        padding: AppSpacing.pagePadding.copyWith(top: AppSpacing.md, bottom: AppSpacing.xxxl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildFormSection(),
+            AppSpacing.vXl,
+            _buildPreviewSection(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFormSection() {
+    return Container(
+      padding: AppSpacing.cardPadding,
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: AppSpacing.borderRadiusLg,
+        boxShadow: AppShadows.sm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Quotation Details', style: AppTypography.h3),
+          const Divider(height: 24),
+          
+          Text('Client Name', style: AppTypography.label),
+          const SizedBox(height: 6),
+          TextFormField(
+            controller: _clientNameController,
+            style: AppTypography.bodyMedium,
+            decoration: InputDecoration(
+              hintText: 'e.g. Rahul Singh',
+              hintStyle: AppTypography.caption.copyWith(color: AppColors.textTertiary),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+          AppSpacing.vSm,
+
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Event Type', style: AppTypography.label),
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        borderRadius: AppSpacing.borderRadiusSm,
+                        border: Border.all(color: AppColors.border, width: 1.5),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value: _eventType,
+                          isExpanded: true,
+                          icon: const Icon(Icons.arrow_drop_down, color: AppColors.textSecondary),
+                          dropdownColor: AppColors.card,
+                          style: AppTypography.bodyMedium.copyWith(color: AppColors.textPrimary),
+                          items: _eventTypes.map((type) {
+                            return DropdownMenuItem(value: type, child: Text(type));
+                          }).toList(),
+                          onChanged: (val) {
+                            if (val != null) setState(() => _eventType = val);
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              AppSpacing.hSm,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Event Date', style: AppTypography.label),
+                    const SizedBox(height: 6),
+                    InkWell(
+                      onTap: _pickDate,
+                      borderRadius: AppSpacing.borderRadiusSm,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                        decoration: BoxDecoration(
+                          borderRadius: AppSpacing.borderRadiusSm,
+                          border: Border.all(color: AppColors.border, width: 1.5),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              DateFormat('dd MMM, yyyy').format(_selectedDate),
+                              style: AppTypography.bodyMedium,
+                            ),
+                            const Icon(Icons.calendar_today_rounded, size: 16, color: AppColors.textSecondary),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          AppSpacing.vSm,
+
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Guest Count', style: AppTypography.label),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: _guestCountController,
+                      style: AppTypography.bodyMedium,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ],
+                ),
+              ),
+              AppSpacing.hSm,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Amount (₹)', style: AppTypography.label),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: _amountController,
+                      style: AppTypography.bodyMedium,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          AppSpacing.vSm,
+
+          Text('Notes / Special Requirements', style: AppTypography.label),
+          const SizedBox(height: 6),
+          TextFormField(
+            controller: _notesController,
+            style: AppTypography.bodyMedium,
+            maxLines: 2,
+            decoration: InputDecoration(
+              hintText: 'Any special inclusions...',
+              hintStyle: AppTypography.caption.copyWith(color: AppColors.textTertiary),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPreviewSection() {
+    final clientName = _clientNameController.text.trim().isEmpty ? 'Client Name' : _clientNameController.text.trim();
+    final guestCount = _guestCountController.text.trim().isEmpty ? '0' : _guestCountController.text.trim();
+    final amountText = _amountController.text.trim().isEmpty ? '0' : _amountController.text.trim();
+    final amount = double.tryParse(amountText) ?? 0.0;
+    final formattedAmount = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0).format(amount);
+    
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Quotation Preview', style: AppTypography.h2),
+        AppSpacing.vMd,
+        Container(
+          width: double.infinity,
+          padding: AppSpacing.cardPadding,
+          decoration: BoxDecoration(
+            color: AppColors.card,
+            borderRadius: AppSpacing.borderRadiusLg,
+            boxShadow: AppShadows.md,
+            border: Border.all(color: AppColors.borderLight, width: 1),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('QUOTATION', style: AppTypography.overline.copyWith(color: AppColors.secondary, fontSize: 12)),
+                      Text('Madhuri\'s Kitchen', style: AppTypography.h3.copyWith(color: AppColors.primary)),
+                    ],
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AppColors.secondarySurface,
+                      borderRadius: AppSpacing.borderRadiusFull,
+                    ),
+                    child: Text('EST-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}', 
+                      style: AppTypography.caption.copyWith(color: AppColors.secondaryDark, fontWeight: FontWeight.w600)),
+                  ),
+                ],
+              ),
+              const Divider(height: 32),
+              
+              // Client Info
+              Text('Prepared For', style: AppTypography.caption),
+              AppSpacing.vXxs,
+              Text(clientName, style: AppTypography.title),
+              AppSpacing.vLg,
+
+              // Event Details Grid
+              Row(
+                children: [
+                  Expanded(child: _buildPreviewDetail('Event Type', _eventType)),
+                  Expanded(child: _buildPreviewDetail('Date', DateFormat('dd MMM, yyyy').format(_selectedDate))),
+                  Expanded(child: _buildPreviewDetail('Guests', guestCount)),
+                ],
+              ),
+              AppSpacing.vLg,
+
+              // Notes
+              if (_notesController.text.trim().isNotEmpty) ...[
+                Text('Notes', style: AppTypography.caption),
+                AppSpacing.vXxs,
+                Text(_notesController.text.trim(), style: AppTypography.bodyMedium),
+                AppSpacing.vLg,
+              ],
+
+              // Total Amount
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: AppSpacing.borderRadiusMd,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Total Estimated Amount', style: AppTypography.bodyMedium),
+                    Text(formattedAmount, style: AppTypography.h2.copyWith(color: AppColors.secondaryDark)),
+                  ],
+                ),
+              ),
+              AppSpacing.vXl,
+
+              // Actions
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  PrimaryButton(
+                    label: 'Generate PDF',
+                    icon: Icons.picture_as_pdf_rounded,
+                    onPressed: () => _showActionSnackBar('Generate PDF'),
+                  ),
+                  SecondaryButton(
+                    label: 'WhatsApp',
+                    icon: Icons.chat_rounded,
+                    onPressed: () => _showActionSnackBar('Share to WhatsApp'),
+                  ),
+                  SecondaryButton(
+                    label: 'Share',
+                    icon: Icons.share_rounded,
+                    onPressed: () => _showActionSnackBar('Share PDF'),
+                  ),
+                  SecondaryButton(
+                    label: 'Download',
+                    icon: Icons.download_rounded,
+                    onPressed: () => _showActionSnackBar('Download PDF'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPreviewDetail(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: AppTypography.caption),
+        AppSpacing.vXxs,
+        Text(value, style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
+      ],
+    );
+  }
+}

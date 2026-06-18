@@ -8,6 +8,7 @@ import 'add_customer_screen.dart';
 import '../widgets/add_event_sheet.dart';
 import 'notifications_screen.dart';
 import 'reports_screen.dart';
+import 'quotation_generator_screen.dart';
 
 /// Production-ready Dashboard Screen.
 ///
@@ -580,11 +581,10 @@ class DashboardScreen extends StatelessWidget {
                 iconColor: AppColors.warningDark,
                 iconBackgroundColor: AppColors.warningBg,
                 onTap: () {
-                  showModalBottomSheet(
-                    context: context,
-                    isScrollControlled: true,
-                    backgroundColor: Colors.transparent,
-                    builder: (context) => const _QuotationSheet(),
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => const QuotationGeneratorScreen(),
+                    ),
                   );
                 },
               ),
