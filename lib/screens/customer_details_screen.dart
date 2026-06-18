@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../core/theme/theme.dart';
 import '../core/state/app_state.dart';
 import '../core/state/app_state_provider.dart';
@@ -21,38 +22,23 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
   final currencyFormat = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
 
   // Triggered when clicking Call Customer
-  void _callCustomer(BuildContext context, String name, String phone) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Row(
-          children: const [
-            Icon(Icons.phone_in_talk_rounded, color: AppColors.secondary),
-            SizedBox(width: 10),
-            Text('Call Customer'),
-          ],
-        ),
-        content: Text('Would you like to place a call to $name at $phone?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Simulating call to $phone...'),
-                  backgroundColor: AppColors.secondary,
-                ),
-              );
-            },
-            child: const Text('Call'),
-          ),
-        ],
-      ),
-    );
+  Future<void> _callCustomer(BuildContext context, String name, String phone) async {
+    if (phone.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No mobile number provided for this customer.')),
+      );
+      return;
+    }
+    final url = Uri.parse('tel:$phone');
+    if (await canLaunchUrl(url)) {
+      await launchUrl(url);
+    } else {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not launch dialer for $phone.')),
+        );
+      }
+    }
   }
 
   // Triggered when clicking Record Payment
