@@ -2,6 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../core/theme/theme.dart';
 import '../widgets/widgets.dart';
+import '../utils/pdf_generator.dart';
+import '../utils/share_helper.dart';
+import '../models/event.dart' as md;
+import '../models/quotation.dart';
+import '../widgets/status_chip.dart';
+import '../core/state/app_state_provider.dart';
 
 class QuotationGeneratorScreen extends StatefulWidget {
   const QuotationGeneratorScreen({super.key});
@@ -49,14 +55,66 @@ class _QuotationGeneratorScreenState extends State<QuotationGeneratorScreen> {
     }
   }
 
-  void _showActionSnackBar(String action) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$action coming soon!'),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-      ),
+  Future<void> _generateAndSharePdf({required bool isWhatsApp}) async {
+    final clientName = _clientNameController.text.trim().isEmpty ? 'Client Name' : _clientNameController.text.trim();
+    final guestCount = int.tryParse(_guestCountController.text.trim()) ?? 0;
+    final amount = double.tryParse(_amountController.text.trim()) ?? 0.0;
+    final notes = _notesController.text.trim();
+
+    final eventId = 'evt_${DateTime.now().millisecondsSinceEpoch}';
+    final quotationId = 'quot_${DateTime.now().millisecondsSinceEpoch}';
+
+    final event = md.Event(
+      id: eventId,
+      eventName: '$_eventType for $clientName',
+      clientName: clientName,
+      mobileNumber: '', // Ideally from a phone input
+      eventDate: _selectedDate,
+      endTime: _selectedDate.add(const Duration(hours: 4)),
+      guestCount: guestCount,
+      venue: 'TBD',
+      eventType: _eventType,
+      status: StatusType.inquiry,
+      budget: amount,
+      advancePaid: 0,
+      notes: notes,
     );
+
+    final quotation = Quotation(
+      id: quotationId,
+      clientName: clientName,
+      eventId: eventId,
+      pdfStorageUrl: '', // To be updated if uploading to Firebase Storage
+      totalAmount: amount,
+      createdAt: DateTime.now(),
+      status: InvoiceStatus.unpaid,
+    );
+
+    try {
+      final bytes = await PdfGenerator.generateQuotationPdf(
+        event: event,
+        quotation: quotation,
+        businessName: "Madhuri's Kitchen",
+        businessAddress: "Pune, Maharashtra",
+        businessPhone: "+91 9876543210",
+      );
+
+      if (isWhatsApp) {
+        // Since we don't have a specific phone number input yet, we will just share it normally
+        // but could use openWhatsAppWithText if we wanted to just send text.
+        await ShareHelper.sharePdfBytes(bytes: bytes, filename: 'Quotation_$clientName');
+      } else {
+        await ShareHelper.sharePdfBytes(bytes: bytes, filename: 'Quotation_$clientName');
+      }
+      
+      if (mounted) {
+        AppStateProvider.of(context).addInvoice(quotation);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error generating PDF: $e')));
+      }
+    }
   }
 
   @override
@@ -334,24 +392,14 @@ class _QuotationGeneratorScreenState extends State<QuotationGeneratorScreen> {
                 runSpacing: AppSpacing.sm,
                 children: [
                   PrimaryButton(
-                    label: 'Generate PDF',
-                    icon: Icons.picture_as_pdf_rounded,
-                    onPressed: () => _showActionSnackBar('Generate PDF'),
+                    label: 'Generate & Share',
+                    icon: Icons.share_rounded,
+                    onPressed: () => _generateAndSharePdf(isWhatsApp: false),
                   ),
                   SecondaryButton(
                     label: 'WhatsApp',
                     icon: Icons.chat_rounded,
-                    onPressed: () => _showActionSnackBar('Share to WhatsApp'),
-                  ),
-                  SecondaryButton(
-                    label: 'Share',
-                    icon: Icons.share_rounded,
-                    onPressed: () => _showActionSnackBar('Share PDF'),
-                  ),
-                  SecondaryButton(
-                    label: 'Download',
-                    icon: Icons.download_rounded,
-                    onPressed: () => _showActionSnackBar('Download PDF'),
+                    onPressed: () => _generateAndSharePdf(isWhatsApp: true),
                   ),
                 ],
               ),

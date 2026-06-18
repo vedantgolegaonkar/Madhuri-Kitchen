@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../core/theme/theme.dart';
+import '../core/state/app_state_provider.dart';
+import '../models/quotation.dart';
 import '../widgets/widgets.dart';
+import 'quotation_generator_screen.dart';
 
 /// More tab screen — settings, profile, and administrative features.
 class MoreScreen extends StatelessWidget {
@@ -157,6 +161,9 @@ class _InvoicesSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final invoices = AppStateProvider.of(context).invoices;
+    final currencyFormat = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
+
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: const BoxDecoration(
@@ -181,18 +188,37 @@ class _InvoicesSheet extends StatelessWidget {
             ],
           ),
           const Divider(height: 16),
-          _buildInvoiceTile('INV-2026-004', 'Rajesh Mehta', '₹4,500', 'UNPAID', AppColors.warning),
-          _buildInvoiceTile('INV-2026-003', 'Priya Sharma', '₹2,500', 'PAID', AppColors.success),
-          _buildInvoiceTile('INV-2026-002', 'Sharma Wedding (Deposit)', '₹75,000', 'PAID', AppColors.success),
-          _buildInvoiceTile('INV-2026-001', 'Amit Patel', '₹1,500', 'OVERDUE', AppColors.danger),
+          if (invoices.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 32),
+              child: Center(
+                child: Text('No invoices found.', style: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary)),
+              ),
+            )
+          else
+            SizedBox(
+              height: 300,
+              child: ListView.builder(
+                shrinkWrap: true,
+                physics: const BouncingScrollPhysics(),
+                itemCount: invoices.length,
+                itemBuilder: (context, index) {
+                  final invoice = invoices[index];
+                  return _buildInvoiceTile(
+                    invoice.id,
+                    invoice.clientName,
+                    currencyFormat.format(invoice.totalAmount),
+                    invoice.status,
+                  );
+                },
+              ),
+            ),
           const SizedBox(height: 24),
           PrimaryButton(
             label: 'Generate New Invoice',
             onPressed: () {
               Navigator.of(context).pop();
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Invoice draft created!'), backgroundColor: AppColors.secondary),
-              );
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const QuotationGeneratorScreen()));
             },
           ),
           const SizedBox(height: 12),
@@ -201,18 +227,40 @@ class _InvoicesSheet extends StatelessWidget {
     );
   }
 
-  Widget _buildInvoiceTile(String id, String client, String amount, String status, Color statusColor) {
+  Widget _buildInvoiceTile(String id, String client, String amount, InvoiceStatus status) {
+    Color statusColor;
+    String statusStr;
+    switch (status) {
+      case InvoiceStatus.paid:
+        statusColor = AppColors.success;
+        statusStr = 'PAID';
+        break;
+      case InvoiceStatus.unpaid:
+        statusColor = AppColors.warning;
+        statusStr = 'UNPAID';
+        break;
+      case InvoiceStatus.overdue:
+        statusColor = AppColors.danger;
+        statusStr = 'OVERDUE';
+        break;
+    }
+
+    // Extracting the last 8 chars of ID for a cleaner display
+    final shortId = id.length > 8 ? id.substring(id.length - 8).toUpperCase() : id.toUpperCase();
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(client, style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.bold)),
-              Text(id, style: AppTypography.caption.copyWith(color: AppColors.textTertiary)),
-            ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(client, style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text('INV-$shortId', style: AppTypography.caption.copyWith(color: AppColors.textTertiary)),
+              ],
+            ),
           ),
           Row(
             children: [
@@ -220,9 +268,9 @@ class _InvoicesSheet extends StatelessWidget {
               const SizedBox(width: 12),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(color: statusColor.withValues(alpha: 0.1), borderRadius: AppSpacing.borderRadiusFull),
+                decoration: BoxDecoration(color: statusColor.withOpacity(0.1), borderRadius: AppSpacing.borderRadiusFull),
                 child: Text(
-                  status,
+                  statusStr,
                   style: AppTypography.caption.copyWith(color: statusColor, fontWeight: FontWeight.bold, fontSize: 10),
                 ),
               ),
@@ -233,6 +281,8 @@ class _InvoicesSheet extends StatelessWidget {
     );
   }
 }
+
+
 
 class _MenuManagementSheet extends StatelessWidget {
   const _MenuManagementSheet();

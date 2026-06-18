@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "183653279250",
+    "project_id": "madhuri-kitchen",
+    "storage_bucket": "madhuri-kitchen.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:183653279250:android:d75c04917d505097d49acb",
+        "android_client_info": {
+          "package_name": "com.herambh.madhuris_kitchen"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBMbYoUiX9cBD5pe1lEI3I4kMGHojFujeM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

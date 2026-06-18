@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shimmer/shimmer.dart';
 
@@ -45,6 +44,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return Icons.event_busy_rounded;
       case NotificationType.calendarSyncFailure:
         return Icons.sync_problem_rounded;
+      case NotificationType.customerCreated:
+        return Icons.person_add_rounded;
+      case NotificationType.customerEdited:
+        return Icons.manage_accounts_rounded;
+      case NotificationType.eventCreated:
+        return Icons.event_available_rounded;
+      case NotificationType.eventEdited:
+        return Icons.edit_calendar_rounded;
     }
   }
 
@@ -57,7 +64,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       case NotificationType.paymentDue:
         return AppColors.warning;
       case NotificationType.eventReminder:
+      case NotificationType.eventCreated:
+      case NotificationType.eventEdited:
         return AppColors.secondary;
+      case NotificationType.customerCreated:
+      case NotificationType.customerEdited:
+        return AppColors.success;
     }
   }
 
@@ -66,13 +78,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final difference = now.difference(timestamp);
 
     if (difference.inMinutes < 60) {
+      if (difference.inMinutes <= 0) return 'Just now';
       return '${difference.inMinutes}m ago';
     } else if (difference.inHours < 24) {
-      return '${difference.inHours}h ago';
-    } else if (difference.inDays < 7) {
-      return '${difference.inDays}d ago';
+      return '${difference.inHours}hr ago';
+    } else if (difference.inDays == 1) {
+      return '1 day ago';
     } else {
-      return DateFormat('MMM dd').format(timestamp);
+      return '${difference.inDays} days ago';
     }
   }
 
@@ -136,7 +149,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return ['Call Client', 'Open Customer', 'Mark Read'];
       case NotificationType.eventReminder:
       case NotificationType.eventConflict:
+      case NotificationType.eventCreated:
+      case NotificationType.eventEdited:
         return ['Open Event', 'Mark Read'];
+      case NotificationType.customerCreated:
+      case NotificationType.customerEdited:
+        return ['Open Customer', 'Mark Read'];
       case NotificationType.calendarSyncFailure:
         return ['Mark Read'];
     }

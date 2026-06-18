@@ -19,6 +19,8 @@ import 'quotation_generator_screen.dart';
 ///   4. Pending Payments — Customer / Event / Total outstanding
 ///   5. Upcoming Reminders — Reminder cards
 ///   6. Quick Actions — Add Customer, Add Event, Quotation, Reports
+// Riverpod import removed
+
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
 

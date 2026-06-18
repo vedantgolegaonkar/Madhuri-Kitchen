@@ -1,49 +1,20 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
 import '../../widgets/status_chip.dart';
+import '../../models/customer.dart';
+import '../../models/event.dart';
+import '../../data/repositories/customer_repository.dart';
+import '../../data/repositories/event_repository.dart';
+import '../../data/repositories/notification_repository.dart';
+import '../../data/repositories/invoice_repository.dart';
 
-/// Type of Notification
-enum NotificationType {
-  paymentDue,
-  paymentOverdue,
-  eventReminder,
-  eventConflict,
-  calendarSyncFailure,
-}
+import '../../models/app_notification.dart';
+import '../../models/quotation.dart';
 
-/// Notification Model
-class AppNotification {
-  final String id;
-  final NotificationType type;
-  final String title;
-  final String description;
-  final DateTime timestamp;
-  final bool isRead;
-  final String? relatedId; // Event ID or Customer ID
-
-  AppNotification({
-    required this.id,
-    required this.type,
-    required this.title,
-    required this.description,
-    required this.timestamp,
-    this.isRead = false,
-    this.relatedId,
-  });
-
-  AppNotification copyWith({
-    bool? isRead,
-  }) {
-    return AppNotification(
-      id: id,
-      type: type,
-      title: title,
-      description: description,
-      timestamp: timestamp,
-      isRead: isRead ?? this.isRead,
-      relatedId: relatedId,
-    );
-  }
-}
+export '../../models/customer.dart';
+export '../../models/event.dart';
+export '../../models/app_notification.dart';
+export '../../models/quotation.dart';
 
 /// Reports Metrics Container
 class ReportsMetrics {
@@ -66,135 +37,6 @@ class ReportsMetrics {
   });
 }
 
-/// Customer Model representing tiffin subscribers.
-class Customer {
-  final String id;
-  final String name;
-  final String phone;
-  final String subscriptionType; // 'Lunch Only', 'Dinner Only', 'Full Day Tiffin', 'None'
-  final StatusType status;
-  final double monthlyRate;
-  final double balancePending;
-  final DateTime joiningDate;
-  final int numberOfTiffins;
-  final String address;
-  final String notes;
-
-  Customer({
-    required this.id,
-    required this.name,
-    required this.phone,
-    required this.subscriptionType,
-    required this.status,
-    required this.monthlyRate,
-    required this.balancePending,
-    required this.joiningDate,
-    required this.numberOfTiffins,
-    this.address = '',
-    this.notes = '',
-  });
-
-  Customer copyWith({
-    String? id,
-    String? name,
-    String? phone,
-    String? subscriptionType,
-    StatusType? status,
-    double? monthlyRate,
-    double? balancePending,
-    DateTime? joiningDate,
-    int? numberOfTiffins,
-    String? address,
-    String? notes,
-  }) {
-    return Customer(
-      id: id ?? this.id,
-      name: name ?? this.name,
-      phone: phone ?? this.phone,
-      subscriptionType: subscriptionType ?? this.subscriptionType,
-      status: status ?? this.status,
-      monthlyRate: monthlyRate ?? this.monthlyRate,
-      balancePending: balancePending ?? this.balancePending,
-      joiningDate: joiningDate ?? this.joiningDate,
-      numberOfTiffins: numberOfTiffins ?? this.numberOfTiffins,
-      address: address ?? this.address,
-      notes: notes ?? this.notes,
-    );
-  }
-}
-
-/// Event Model representing catering events.
-class Event {
-  final String id;
-  final String eventName;
-  final String clientName;
-  final String mobileNumber;
-  final DateTime eventDate;
-  final DateTime endTime;
-  final String notes;
-  final int guestCount;
-  final String venue;
-  final String eventType; // 'Wedding', 'Birthday', 'Corporate', 'Anniversary', 'Other'
-  final StatusType status;
-  final double budget;
-  final double advancePaid;
-
-  Event({
-    required this.id,
-    required this.eventName,
-    this.clientName = 'Unknown',
-    this.mobileNumber = '',
-    required this.eventDate,
-    required this.endTime,
-    this.notes = '',
-    required this.guestCount,
-    required this.venue,
-    required this.eventType,
-    required this.status,
-    required this.budget,
-    required this.advancePaid,
-  });
-
-  double get balancePending => budget - advancePaid;
-
-  int get daysRemaining {
-    final today = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
-    final evDate = DateTime(eventDate.year, eventDate.month, eventDate.day);
-    return evDate.difference(today).inDays;
-  }
-
-  Event copyWith({
-    String? id,
-    String? eventName,
-    String? clientName,
-    String? mobileNumber,
-    DateTime? eventDate,
-    DateTime? endTime,
-    String? notes,
-    int? guestCount,
-    String? venue,
-    String? eventType,
-    StatusType? status,
-    double? budget,
-    double? advancePaid,
-  }) {
-    return Event(
-      id: id ?? this.id,
-      eventName: eventName ?? this.eventName,
-      clientName: clientName ?? this.clientName,
-      mobileNumber: mobileNumber ?? this.mobileNumber,
-      eventDate: eventDate ?? this.eventDate,
-      endTime: endTime ?? this.endTime,
-      notes: notes ?? this.notes,
-      guestCount: guestCount ?? this.guestCount,
-      venue: venue ?? this.venue,
-      eventType: eventType ?? this.eventType,
-      status: status ?? this.status,
-      budget: budget ?? this.budget,
-      advancePaid: advancePaid ?? this.advancePaid,
-    );
-  }
-}
 
 /// Reminder Model representing tasks/to-dos.
 class Reminder {
@@ -244,159 +86,55 @@ class Reminder {
 /// Centralized state container for the application.
 class AppState extends ChangeNotifier {
   // --- Notifications Database ---
-  final List<AppNotification> _notifications = [
-    AppNotification(
-      id: 'n1',
-      type: NotificationType.paymentOverdue,
-      title: 'Payment Overdue',
-      description: 'Rajesh Mehta has an overdue balance of ₹4,500.',
-      timestamp: DateTime.now().subtract(const Duration(hours: 2)),
-      relatedId: 'c1',
-    ),
-    AppNotification(
-      id: 'n2',
-      type: NotificationType.eventReminder,
-      title: 'Upcoming Event',
-      description: 'Corporate Lunch at TechCorp starts in 24 hours.',
-      timestamp: DateTime.now().subtract(const Duration(minutes: 45)),
-      relatedId: 'e1',
-    ),
-    AppNotification(
-      id: 'n3',
-      type: NotificationType.eventConflict,
-      title: 'Schedule Conflict',
-      description: 'Patel Birthday Party overlaps with another tentative booking.',
-      timestamp: DateTime.now().subtract(const Duration(days: 1)),
-      relatedId: 'e2',
-      isRead: true,
-    ),
-    AppNotification(
-      id: 'n4',
-      type: NotificationType.calendarSyncFailure,
-      title: 'Sync Failed',
-      description: 'Could not sync events with Google Calendar.',
-      timestamp: DateTime.now().subtract(const Duration(days: 2)),
-      isRead: true,
-    ),
-  ];
+  List<AppNotification> _notifications = [];
 
   // --- Customer Database ---
-  final List<Customer> _customers = [
-    Customer(
-      id: 'c1',
-      name: 'Rajesh Mehta',
-      phone: '+91 98765 43210',
-      subscriptionType: 'Full Day Tiffin',
-      status: StatusType.active,
-      monthlyRate: 4500.0,
-      balancePending: 4500.0,
-      joiningDate: DateTime.now().subtract(const Duration(days: 45)),
-      numberOfTiffins: 2,
-      address: '402, Shiv Towers, J.B. Nagar, Andheri East, Mumbai',
-      notes: 'Deliver lunch before 1 PM. Spicy food preferred.',
-    ),
-    Customer(
-      id: 'c2',
-      name: 'Priya Sharma',
-      phone: '+91 87654 32109',
-      subscriptionType: 'Lunch Only',
-      status: StatusType.active,
-      monthlyRate: 2500.0,
-      balancePending: 0.0,
-      joiningDate: DateTime.now().subtract(const Duration(days: 30)),
-      numberOfTiffins: 1,
-      address: '12A, Sunnyside Apartments, Linking Road, Bandra West, Mumbai',
-      notes: 'Needs disposable cutlery.',
-    ),
-    Customer(
-      id: 'c3',
-      name: 'Amit Patel',
-      phone: '+91 76543 21098',
-      subscriptionType: 'Dinner Only',
-      status: StatusType.paused,
-      monthlyRate: 2500.0,
-      balancePending: 1500.0,
-      joiningDate: DateTime.now().subtract(const Duration(days: 60)),
-      numberOfTiffins: 1,
-      address: 'Flat 5, Gokul Residency, Kothrud, Pune',
-      notes: 'Prefers mild spice, separate dal container.',
-    ),
-    Customer(
-      id: 'c4',
-      name: 'Sunita Verma',
-      phone: '+91 65432 10987',
-      subscriptionType: 'Full Day Tiffin',
-      status: StatusType.stopped,
-      monthlyRate: 4500.0,
-      balancePending: 4500.0,
-      joiningDate: DateTime.now().subtract(const Duration(days: 5)),
-      numberOfTiffins: 1,
-      address: 'B-804, Harmony Heights, Shivajinagar, Pune',
-      notes: 'Temporarily stopped due to out-of-town travel.',
-    ),
-  ];
+  List<Customer> _customers = [];
 
   // --- Event Database ---
-  final List<Event> _events = [
-    Event(
-      id: 'e1',
-      eventName: 'Corporate Lunch – TechCorp',
-      clientName: 'Rahul Singh',
-      mobileNumber: '+91 98765 43210',
-      eventDate: DateTime.now().add(const Duration(days: 1)),
-      endTime: DateTime.now().add(const Duration(days: 1, hours: 4)),
-      guestCount: 150,
-      venue: 'TechCorp HQ',
-      eventType: 'Corporate',
-      status: StatusType.pending,
-      budget: 45000.0,
-      advancePaid: 15000.0,
-      notes: 'Need projector setup nearby.',
-    ),
-    Event(
-      id: 'e2',
-      eventName: 'Patel Birthday Party',
-      clientName: 'Suresh Patel',
-      mobileNumber: '+91 87654 32109',
-      eventDate: DateTime.now().add(const Duration(days: 3)),
-      endTime: DateTime.now().add(const Duration(days: 3, hours: 5)),
-      guestCount: 80,
-      venue: 'Patel Residence',
-      eventType: 'Birthday',
-      status: StatusType.pending,
-      budget: 22000.0,
-      advancePaid: 5000.0,
-    ),
-    Event(
-      id: 'e3',
-      eventName: 'Sharma Wedding Reception',
-      clientName: 'Priya Sharma',
-      mobileNumber: '+91 76543 21098',
-      eventDate: DateTime.now().add(const Duration(days: 8)),
-      endTime: DateTime.now().add(const Duration(days: 8, hours: 8)),
-      guestCount: 350,
-      venue: 'Grand Palace Hall',
-      eventType: 'Wedding',
-      status: StatusType.active,
-      budget: 150000.0,
-      advancePaid: 50000.0,
-    ),
-    Event(
-      id: 'e4',
-      eventName: 'Gupta Anniversary',
-      clientName: 'Rahul Gupta',
-      mobileNumber: '+91 98765 43210',
-      eventDate: DateTime.now().add(const Duration(days: 23)),
-      endTime: DateTime.now().add(const Duration(days: 23, hours: 6)),
-      guestCount: 200,
-      venue: 'Lakeview Resort',
-      eventType: 'Anniversary',
-      status: StatusType.active,
-      budget: 90000.0,
-      advancePaid: 60000.0,
-      notes: 'Anniversary decorations',
-    ),
-  ];
+  List<Event> _events = [];
+
+  // --- Invoices Database ---
+  List<Quotation> _invoices = [];
+  List<Quotation> get invoices => List.unmodifiable(_invoices);
+
+  final CustomerRepository _customerRepo = CustomerRepository();
+  final EventRepository _eventRepo = EventRepository();
+  final NotificationRepository _notificationRepo = NotificationRepository();
+  final InvoiceRepository _invoiceRepo = InvoiceRepository();
+  
+  StreamSubscription? _customerSub;
+  StreamSubscription? _eventSub;
+  StreamSubscription? _notificationSub;
+  StreamSubscription? _invoiceSub;
+
+  AppState() {
+    _customerSub = _customerRepo.getCustomers().listen((data) {
+      _customers = data;
+      notifyListeners();
+    });
+    _eventSub = _eventRepo.getEvents().listen((data) {
+      _events = data;
+      notifyListeners();
+    });
+    _notificationSub = _notificationRepo.getRecentNotifications().listen((data) {
+      _notifications = data;
+      notifyListeners();
+    });
+    _invoiceSub = _invoiceRepo.getInvoices().listen((data) {
+      _invoices = data;
+      notifyListeners();
+    });
+  }
+
+  @override
+  void dispose() {
+    _customerSub?.cancel();
+    _eventSub?.cancel();
+    _notificationSub?.cancel();
+    _invoiceSub?.cancel();
+    super.dispose();
+  }
 
   // --- Reminder Database ---
   final List<Reminder> _reminders = [
@@ -441,16 +179,13 @@ class AppState extends ChangeNotifier {
   void markNotificationRead(String id) {
     final index = _notifications.indexWhere((n) => n.id == id);
     if (index != -1) {
-      _notifications[index] = _notifications[index].copyWith(isRead: true);
-      notifyListeners();
+      final notif = _notifications[index].copyWith(isRead: true);
+      _notificationRepo.updateNotification(notif);
     }
   }
 
   void markAllNotificationsRead() {
-    for (int i = 0; i < _notifications.length; i++) {
-      _notifications[i] = _notifications[i].copyWith(isRead: true);
-    }
-    notifyListeners();
+    _notificationRepo.markAllAsRead();
   }
 
   // --- Today's Tiffins Count ---
@@ -497,69 +232,83 @@ class AppState extends ChangeNotifier {
 
   // --- Operations ---
   void addCustomer(Customer customer) {
-    _customers.add(customer);
-    notifyListeners();
+    _customerRepo.addCustomer(customer);
+    _notificationRepo.addNotification(AppNotification(
+      id: 'n_${DateTime.now().millisecondsSinceEpoch}',
+      type: NotificationType.customerCreated,
+      title: 'New Customer Added',
+      description: '${customer.name} has been added as a customer.',
+      timestamp: DateTime.now(),
+      relatedId: customer.id,
+    ));
   }
 
   void updateCustomer(Customer updatedCustomer) {
-    final index = _customers.indexWhere((c) => c.id == updatedCustomer.id);
-    if (index != -1) {
-      _customers[index] = updatedCustomer;
-      notifyListeners();
-    }
+    _customerRepo.updateCustomer(updatedCustomer);
+    _notificationRepo.addNotification(AppNotification(
+      id: 'n_${DateTime.now().millisecondsSinceEpoch}',
+      type: NotificationType.customerEdited,
+      title: 'Customer Updated',
+      description: 'Details for ${updatedCustomer.name} were updated.',
+      timestamp: DateTime.now(),
+      relatedId: updatedCustomer.id,
+    ));
   }
 
   void recordCustomerPayment(String id, double amount) {
-    final index = _customers.indexWhere((c) => c.id == id);
-    if (index != -1) {
-      final customer = _customers[index];
-      final newBalance = (customer.balancePending - amount).clamp(0.0, double.infinity);
-      _customers[index] = customer.copyWith(balancePending: newBalance);
-      notifyListeners();
-    }
+    final customer = _customers.firstWhere((c) => c.id == id);
+    final newBalance = (customer.balancePending - amount).clamp(0.0, double.infinity);
+    _customerRepo.updateCustomer(customer.copyWith(balancePending: newBalance));
   }
 
   void updateCustomerStatus(String id, StatusType newStatus) {
-    final index = _customers.indexWhere((c) => c.id == id);
-    if (index != -1) {
-      _customers[index] = _customers[index].copyWith(status: newStatus);
-      notifyListeners();
-    }
+    final customer = _customers.firstWhere((c) => c.id == id);
+    _customerRepo.updateCustomer(customer.copyWith(status: newStatus));
   }
 
   void clearCustomerBalance(String id) {
-    final index = _customers.indexWhere((c) => c.id == id);
-    if (index != -1) {
-      _customers[index] = _customers[index].copyWith(balancePending: 0.0);
-      notifyListeners();
-    }
+    final customer = _customers.firstWhere((c) => c.id == id);
+    _customerRepo.updateCustomer(customer.copyWith(balancePending: 0.0));
   }
 
   void addEvent(Event event) {
-    _events.add(event);
-    notifyListeners();
+    _eventRepo.addEvent(event);
+    _notificationRepo.addNotification(AppNotification(
+      id: 'n_${DateTime.now().millisecondsSinceEpoch}',
+      type: NotificationType.eventCreated,
+      title: 'New Event Scheduled',
+      description: '${event.eventName} was added to the calendar.',
+      timestamp: DateTime.now(),
+      relatedId: event.id,
+    ));
   }
 
   void updateEventStatus(String id, StatusType newStatus) {
-    final index = _events.indexWhere((e) => e.id == id);
-    if (index != -1) {
-      _events[index] = _events[index].copyWith(status: newStatus);
-      notifyListeners();
-    }
+    final event = _events.firstWhere((e) => e.id == id);
+    _eventRepo.updateEvent(event.copyWith(status: newStatus));
+    _notificationRepo.addNotification(AppNotification(
+      id: 'n_${DateTime.now().millisecondsSinceEpoch}',
+      type: NotificationType.eventEdited,
+      title: 'Event Status Changed',
+      description: '${event.eventName} status changed to ${newStatus.name}.',
+      timestamp: DateTime.now(),
+      relatedId: event.id,
+    ));
   }
 
   void recordEventPayment(String id, double amount) {
-    final index = _events.indexWhere((e) => e.id == id);
-    if (index != -1) {
-      final evt = _events[index];
-      _events[index] = evt.copyWith(advancePaid: evt.advancePaid + amount);
-      notifyListeners();
-    }
+    final event = _events.firstWhere((e) => e.id == id);
+    _eventRepo.updateEvent(event.copyWith(
+      advancePaid: event.advancePaid + amount,
+    ));
+  }
+
+  void addInvoice(Quotation invoice) {
+    _invoiceRepo.addInvoice(invoice);
   }
 
   void deleteEvent(String id) {
-    _events.removeWhere((e) => e.id == id);
-    notifyListeners();
+    _eventRepo.deleteEvent(id);
   }
 
   /// Checks if the given time slot overlaps with any confirmed or pending events.

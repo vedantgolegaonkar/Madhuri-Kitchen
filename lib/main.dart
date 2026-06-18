@@ -4,9 +4,17 @@ import 'core/theme/app_theme.dart';
 import 'core/state/app_state.dart';
 import 'core/state/app_state_provider.dart';
 import 'navigation/app_navigation_shell.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-void main() {
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
+
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
 
   // Set system UI overlay style for a clean status bar.
   SystemChrome.setSystemUIOverlayStyle(
@@ -21,9 +29,11 @@ void main() {
   final appState = AppState();
 
   runApp(
-    AppStateProvider(
-      notifier: appState,
-      child: const MadhurisKitchenApp(),
+    ProviderScope(
+      child: AppStateProvider(
+        notifier: appState,
+        child: const MadhurisKitchenApp(),
+      ),
     ),
   );
 }
