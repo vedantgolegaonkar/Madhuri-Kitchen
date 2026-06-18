@@ -50,6 +50,8 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
       _notesController.text = cust.notes;
       _startDate = cust.joiningDate;
       _selectedTiffinType = _mapSubscriptionTypeToTiffinType(cust.subscriptionType);
+    } else {
+      _updateDynamicRate(); // Set initial dynamic rate for new customers
     }
   }
 
@@ -63,6 +65,18 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
       default:
         return 'Both';
     }
+  }
+
+  void _updateDynamicRate() {
+    int mealsPerDay = 2; // 'Both'
+    if (_selectedTiffinType == 'Lunch' || _selectedTiffinType == 'Dinner') {
+      mealsPerDay = 1;
+    }
+    final tiffins = int.tryParse(_tiffinsController.text) ?? 1;
+    
+    // Per tiffin rate is 80rs, and we calculate for 30 days
+    final rate = mealsPerDay * 80 * 30 * tiffins;
+    _rateController.text = rate.toString();
   }
 
   @override
@@ -126,6 +140,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     final current = int.tryParse(_tiffinsController.text) ?? 1;
     setState(() {
       _tiffinsController.text = (current + 1).toString();
+      _updateDynamicRate();
     });
   }
 
@@ -134,6 +149,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     if (current > 1) {
       setState(() {
         _tiffinsController.text = (current - 1).toString();
+        _updateDynamicRate();
       });
     }
   }
@@ -149,8 +165,8 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
         phone: _phoneController.text.trim(),
         subscriptionType: _mapTiffinTypeToSubscriptionType(_selectedTiffinType),
         status: isEdit ? widget.customerToEdit!.status : StatusType.active,
-        monthlyRate: double.tryParse(_rateController.text) ?? 4500.0,
-        balancePending: isEdit ? widget.customerToEdit!.balancePending : 0.0,
+        monthlyRate: double.tryParse(_rateController.text) ?? 4800.0,
+        balancePending: isEdit ? widget.customerToEdit!.balancePending : (double.tryParse(_rateController.text) ?? 4800.0),
         joiningDate: _startDate,
         numberOfTiffins: int.tryParse(_tiffinsController.text) ?? 1,
         address: _addressController.text.trim(),
@@ -347,21 +363,21 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                                 TextFormField(
                                   controller: _rateController,
                                   focusNode: _rateFocusNode,
-                                  textInputAction: TextInputAction.next,
-                                  keyboardType: TextInputType.number,
-                                  style: AppTypography.bodyMedium,
+                                  readOnly: true, // Auto-calculated
+                                  style: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary),
                                   decoration: const InputDecoration(
-                                    hintText: 'Rate (e.g. 4500)',
+                                    hintText: 'Rate (e.g. 4800)',
                                     prefixText: '₹ ',
                                     prefixStyle: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                                    fillColor: AppColors.secondaryBg,
+                                    filled: true,
                                   ),
                                   validator: (value) {
                                     if (value == null || double.tryParse(value) == null || double.parse(value) < 0) {
-                                      return 'Please enter monthly rate';
+                                      return 'Invalid rate';
                                     }
                                     return null;
                                   },
-                                  onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_notesFocusNode),
                                 ),
                               ],
                             ),
@@ -508,6 +524,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
               onTap: () {
                 setState(() {
                   _selectedTiffinType = label;
+                  _updateDynamicRate();
                 });
               },
               borderRadius: AppSpacing.borderRadiusSm,
