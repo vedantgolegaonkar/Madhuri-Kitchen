@@ -5,6 +5,7 @@ import '../core/state/app_state.dart';
 import '../core/state/app_state_provider.dart';
 import '../widgets/widgets.dart';
 import 'add_customer_screen.dart';
+import '../models/payment_record.dart';
 
 /// Screen showing full details of a customer, payment card, timeline, and quick actions.
 class CustomerDetailsScreen extends StatefulWidget {
@@ -569,60 +570,31 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
 
   // Payment History Timeline section
   Widget _buildPaymentTimeline(Customer customer) {
-    // Generate events based on current balance
     final events = <Map<String, dynamic>>[];
     
-    // Add current month (June)
-    if (customer.balancePending > 0) {
-      final paid = (customer.monthlyRate - customer.balancePending).clamp(0.0, double.infinity);
-      if (paid > 0) {
-        events.add({
-          'title': 'Collected partial payment for Jun 2026',
-          'subtitle': 'Received ${currencyFormat.format(paid)} (Pending balance: ${currencyFormat.format(customer.balancePending)})',
-          'date': 'Jun 10, 2026',
-          'icon': Icons.payment_rounded,
-          'color': AppColors.warningDark,
-        });
-      }
+    // Sort payment history by newest first
+    final sortedHistory = customer.paymentHistory.toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+
+    for (final payment in sortedHistory) {
       events.add({
-        'title': 'Jun 2026 Invoice Generated',
-        'subtitle': 'Expected amount: ${currencyFormat.format(customer.monthlyRate)}',
-        'date': 'Jun 01, 2026',
-        'icon': Icons.receipt_long_rounded,
-        'color': AppColors.primarySubtle,
-      });
-    } else {
-      events.add({
-        'title': 'Collected full payment for Jun 2026',
-        'subtitle': 'Received ${currencyFormat.format(customer.monthlyRate)}',
-        'date': 'Jun 04, 2026',
+        'title': 'Collected Payment',
+        'subtitle': 'Received ${currencyFormat.format(payment.amount)}',
+        'date': DateFormat('MMM dd, yyyy - hh:mm a').format(payment.date),
         'icon': Icons.check_circle_rounded,
         'color': AppColors.successDark,
       });
-      events.add({
-        'title': 'Jun 2026 Invoice Generated',
-        'subtitle': 'Expected amount: ${currencyFormat.format(customer.monthlyRate)}',
-        'date': 'Jun 01, 2026',
-        'icon': Icons.receipt_long_rounded,
-        'color': AppColors.primarySubtle,
-      });
     }
 
-    // Add past months
-    events.add({
-      'title': 'Collected full payment for May 2026',
-      'subtitle': 'Received ${currencyFormat.format(customer.monthlyRate)}',
-      'date': 'May 03, 2026',
-      'icon': Icons.check_circle_rounded,
-      'color': AppColors.successDark,
-    });
-    events.add({
-      'title': 'Collected full payment for Apr 2026',
-      'subtitle': 'Received ${currencyFormat.format(customer.monthlyRate)}',
-      'date': 'Apr 05, 2026',
-      'icon': Icons.check_circle_rounded,
-      'color': AppColors.successDark,
-    });
+    if (events.isEmpty) {
+      events.add({
+        'title': 'No payments yet',
+        'subtitle': 'Current balance is pending',
+        'date': DateFormat('MMM dd, yyyy').format(DateTime.now()),
+        'icon': Icons.hourglass_empty_rounded,
+        'color': AppColors.warningDark,
+      });
+    }
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),

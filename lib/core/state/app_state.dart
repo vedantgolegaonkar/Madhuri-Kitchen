@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../widgets/status_chip.dart';
 import '../../models/customer.dart';
 import '../../models/event.dart';
+import '../../models/payment_record.dart';
 import '../../data/repositories/customer_repository.dart';
 import '../../data/repositories/event_repository.dart';
 import '../../data/repositories/notification_repository.dart';
@@ -258,7 +259,20 @@ class AppState extends ChangeNotifier {
   void recordCustomerPayment(String id, double amount) {
     final customer = _customers.firstWhere((c) => c.id == id);
     final newBalance = (customer.balancePending - amount).clamp(0.0, double.infinity);
-    _customerRepo.updateCustomer(customer.copyWith(balancePending: newBalance));
+    
+    final payment = PaymentRecord(
+      id: 'pay_${DateTime.now().millisecondsSinceEpoch}',
+      amount: amount,
+      date: DateTime.now(),
+      description: 'Collected partial/full payment',
+    );
+    
+    final updatedHistory = List<PaymentRecord>.from(customer.paymentHistory)..add(payment);
+
+    _customerRepo.updateCustomer(customer.copyWith(
+      balancePending: newBalance,
+      paymentHistory: updatedHistory,
+    ));
   }
 
   void updateCustomerStatus(String id, StatusType newStatus) {

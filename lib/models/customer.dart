@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../widgets/status_chip.dart';
+import 'payment_record.dart';
 
 class Customer {
   final String id;
@@ -13,6 +14,7 @@ class Customer {
   final int numberOfTiffins;
   final String address;
   final String notes;
+  final List<PaymentRecord> paymentHistory;
 
   Customer({
     required this.id,
@@ -26,6 +28,7 @@ class Customer {
     required this.numberOfTiffins,
     this.address = '',
     this.notes = '',
+    this.paymentHistory = const [],
   });
 
   Customer copyWith({
@@ -40,6 +43,7 @@ class Customer {
     int? numberOfTiffins,
     String? address,
     String? notes,
+    List<PaymentRecord>? paymentHistory,
   }) {
     return Customer(
       id: id ?? this.id,
@@ -53,6 +57,7 @@ class Customer {
       numberOfTiffins: numberOfTiffins ?? this.numberOfTiffins,
       address: address ?? this.address,
       notes: notes ?? this.notes,
+      paymentHistory: paymentHistory ?? this.paymentHistory,
     );
   }
 
@@ -69,6 +74,7 @@ class Customer {
       'numberOfTiffins': numberOfTiffins,
       'address': address,
       'notes': notes,
+      'paymentHistory': paymentHistory.map((p) => p.toMap()).toList(),
     };
   }
 
@@ -88,6 +94,9 @@ class Customer {
       numberOfTiffins: map['numberOfTiffins'] ?? 0,
       address: map['address'] ?? '',
       notes: map['notes'] ?? '',
+      paymentHistory: map['paymentHistory'] != null 
+          ? (map['paymentHistory'] as List).map((p) => PaymentRecord.fromMap(p as Map<String, dynamic>)).toList()
+          : [],
     );
   }
 }
