@@ -147,7 +147,6 @@ class _AddEventSheetState extends State<AddEventSheet> {
         guestCount: int.tryParse(_guestsController.text) ?? 100,
         budget: budget,
         advancePaid: advance,
-        balancePending: pending,
         status: isEdit ? widget.eventToEdit!.status : _status,
         eventType: _eventType,
         notes: _notesController.text.trim(),
