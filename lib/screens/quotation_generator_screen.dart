@@ -55,7 +55,38 @@ class _QuotationGeneratorScreenState extends State<QuotationGeneratorScreen> {
     }
   }
 
-  Future<void> _generateAndSharePdf({required bool isWhatsApp}) async {
+  void _saveInvoice() {
+    final clientName = _clientNameController.text.trim();
+    if (clientName.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a Client Name first.')),
+      );
+      return;
+    }
+
+    final amount = double.tryParse(_amountController.text.trim()) ?? 0.0;
+    final eventId = 'evt_${DateTime.now().millisecondsSinceEpoch}';
+    final quotationId = 'quot_${DateTime.now().millisecondsSinceEpoch}';
+
+    final quotation = Quotation(
+      id: quotationId,
+      clientName: clientName,
+      eventId: eventId,
+      pdfStorageUrl: '',
+      totalAmount: amount,
+      createdAt: DateTime.now(),
+      status: InvoiceStatus.unpaid,
+    );
+
+    AppStateProvider.of(context).addInvoice(quotation);
+    
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Invoice saved successfully!')),
+    );
+    Navigator.of(context).pop();
+  }
+
+  Future<void> _sendOnWhatsApp() async {
     final clientName = _clientNameController.text.trim();
     if (clientName.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -75,7 +106,7 @@ class _QuotationGeneratorScreenState extends State<QuotationGeneratorScreen> {
       id: eventId,
       eventName: '$_eventType for $clientName',
       clientName: clientName,
-      mobileNumber: '', // Ideally from a phone input
+      mobileNumber: '',
       eventDate: _selectedDate,
       endTime: _selectedDate.add(const Duration(hours: 4)),
       guestCount: guestCount,
@@ -91,7 +122,7 @@ class _QuotationGeneratorScreenState extends State<QuotationGeneratorScreen> {
       id: quotationId,
       clientName: clientName,
       eventId: eventId,
-      pdfStorageUrl: '', // To be updated if uploading to Firebase Storage
+      pdfStorageUrl: '',
       totalAmount: amount,
       createdAt: DateTime.now(),
       status: InvoiceStatus.unpaid,
@@ -106,16 +137,16 @@ class _QuotationGeneratorScreenState extends State<QuotationGeneratorScreen> {
         businessPhone: "+91 9876543210",
       );
 
-      if (isWhatsApp) {
-        // Since we don't have a specific phone number input yet, we will just share it normally
-        // but could use openWhatsAppWithText if we wanted to just send text.
-        await ShareHelper.sharePdfBytes(bytes: bytes, filename: 'Quotation_$clientName');
-      } else {
-        await ShareHelper.sharePdfBytes(bytes: bytes, filename: 'Quotation_$clientName');
-      }
-      
+      // Save to database
       if (mounted) {
         AppStateProvider.of(context).addInvoice(quotation);
+      }
+
+      // Share the PDF
+      await ShareHelper.sharePdfBytes(bytes: bytes, filename: 'Quotation_$clientName');
+      
+      if (mounted) {
+        Navigator.of(context).pop();
       }
     } catch (e) {
       if (mounted) {
@@ -399,14 +430,14 @@ class _QuotationGeneratorScreenState extends State<QuotationGeneratorScreen> {
                 runSpacing: AppSpacing.sm,
                 children: [
                   PrimaryButton(
-                    label: 'Generate & Share',
-                    icon: Icons.share_rounded,
-                    onPressed: () => _generateAndSharePdf(isWhatsApp: false),
+                    label: 'Generate',
+                    icon: Icons.save_rounded,
+                    onPressed: _saveInvoice,
                   ),
                   SecondaryButton(
-                    label: 'WhatsApp',
+                    label: 'Send on Whatsapp',
                     icon: Icons.chat_rounded,
-                    onPressed: () => _generateAndSharePdf(isWhatsApp: true),
+                    onPressed: _sendOnWhatsApp,
                   ),
                 ],
               ),
