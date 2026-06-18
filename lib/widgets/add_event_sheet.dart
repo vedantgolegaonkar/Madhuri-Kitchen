@@ -5,9 +5,10 @@ import '../core/state/app_state.dart';
 import '../core/state/app_state_provider.dart';
 import 'widgets.dart';
 
-/// Bottom sheet form to add a new catering event.
+/// Bottom sheet form to add or edit a catering event.
 class AddEventSheet extends StatefulWidget {
-  const AddEventSheet({super.key});
+  final Event? eventToEdit;
+  const AddEventSheet({super.key, this.eventToEdit});
 
   @override
   State<AddEventSheet> createState() => _AddEventSheetState();
@@ -38,6 +39,27 @@ class _AddEventSheetState extends State<AddEventSheet> {
     'Religious',
     'Custom',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.eventToEdit != null) {
+      final e = widget.eventToEdit!;
+      _nameController.text = e.eventName;
+      _clientNameController.text = e.clientName;
+      _mobileController.text = e.mobileNumber;
+      _venueController.text = e.venue;
+      _guestsController.text = e.guestCount.toString();
+      _budgetController.text = e.budget.toStringAsFixed(0);
+      _advanceController.text = e.advancePaid.toStringAsFixed(0);
+      _notesController.text = e.notes;
+      _selectedDate = e.eventDate;
+      _startTime = TimeOfDay.fromDateTime(e.eventDate);
+      _endTime = TimeOfDay.fromDateTime(e.endTime);
+      _eventType = e.eventType;
+      _status = e.status;
+    }
+  }
 
   @override
   void dispose() {
@@ -105,34 +127,43 @@ class _AddEventSheetState extends State<AddEventSheet> {
     return endDt;
   }
 
-  void _saveForm(BuildContext context, {bool generateQuotation = false}) {
+  void _saveEvent() {
     if (_formKey.currentState!.validate()) {
       final appState = AppStateProvider.of(context);
+      final isEdit = widget.eventToEdit != null;
+      
+      final budget = double.tryParse(_budgetController.text) ?? 50000.0;
+      final advance = double.tryParse(_advanceController.text) ?? 10000.0;
+      final pending = budget - advance;
 
       final newEvent = Event(
-        id: 'event_${DateTime.now().millisecondsSinceEpoch}',
+        id: isEdit ? widget.eventToEdit!.id : 'ev_${DateTime.now().millisecondsSinceEpoch}',
         eventName: _nameController.text.trim(),
         clientName: _clientNameController.text.trim(),
         mobileNumber: _mobileController.text.trim(),
         eventDate: _eventStartDateTime,
         endTime: _eventEndDateTime,
-        notes: _notesController.text.trim(),
-        guestCount: int.tryParse(_guestsController.text) ?? 0,
         venue: _venueController.text.trim(),
+        guestCount: int.tryParse(_guestsController.text) ?? 100,
+        budget: budget,
+        advancePaid: advance,
+        balancePending: pending,
+        status: isEdit ? widget.eventToEdit!.status : _status,
         eventType: _eventType,
-        status: _status,
-        budget: double.tryParse(_budgetController.text) ?? 0.0,
-        advancePaid: double.tryParse(_advanceController.text) ?? 0.0,
+        notes: _notesController.text.trim(),
       );
 
-      appState.addEvent(newEvent);
-      Navigator.of(context).pop();
-
+      if (isEdit) {
+        appState.updateEvent(newEvent);
+      } else {
+        appState.addEvent(newEvent);
+      }
+      
+      Navigator.pop(context);
+      
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(generateQuotation 
-            ? 'Event saved and quotation generated!' 
-            : 'Event "${newEvent.eventName}" scheduled successfully'),
+          content: Text('Event "${newEvent.eventName}" ${isEdit ? 'updated' : 'saved'} successfully!'),
           backgroundColor: AppColors.successDark,
         ),
       );
@@ -218,7 +249,7 @@ class _AddEventSheetState extends State<AddEventSheet> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Create New Event',
+                    widget.eventToEdit != null ? 'Edit Event' : 'New Event',
                     style: AppTypography.h3.copyWith(fontWeight: FontWeight.w700),
                   ),
                   IconButton(
@@ -587,12 +618,12 @@ class _AddEventSheetState extends State<AddEventSheet> {
               Column(
                 children: [
                   PrimaryButton(
-                    label: 'Save Event',
-                    onPressed: () => _saveForm(context),
+                    label: widget.eventToEdit != null ? 'Save Changes' : 'Save Event',
+                    onPressed: _saveEvent,
                   ),
                   AppSpacing.vSm,
                   OutlinedButton(
-                    onPressed: () => _saveForm(context, generateQuotation: true),
+                    onPressed: () => _saveEvent(),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(double.infinity, 48),
                       side: const BorderSide(color: AppColors.secondary, width: 1.5),

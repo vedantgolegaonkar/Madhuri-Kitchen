@@ -297,6 +297,18 @@ class AppState extends ChangeNotifier {
     ));
   }
 
+  void updateEvent(Event updatedEvent) {
+    _eventRepo.updateEvent(updatedEvent);
+    _notificationRepo.addNotification(AppNotification(
+      id: 'n_${DateTime.now().millisecondsSinceEpoch}',
+      type: NotificationType.eventEdited,
+      title: 'Event Updated',
+      description: '${updatedEvent.eventName} details were updated.',
+      timestamp: DateTime.now(),
+      relatedId: updatedEvent.id,
+    ));
+  }
+
   void updateEventStatus(String id, StatusType newStatus) {
     final event = _events.firstWhere((e) => e.id == id);
     _eventRepo.updateEvent(event.copyWith(status: newStatus));

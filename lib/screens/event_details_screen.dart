@@ -5,6 +5,7 @@ import '../core/theme/theme.dart';
 import '../core/state/app_state.dart';
 import '../core/state/app_state_provider.dart';
 import '../widgets/status_chip.dart';
+import '../widgets/add_event_sheet.dart';
 
 class EventDetailsScreen extends StatelessWidget {
   final Event event;
@@ -40,8 +41,11 @@ class EventDetailsScreen extends StatelessWidget {
   }
 
   void _editEvent(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Edit Event coming soon!')),
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => AddEventSheet(eventToEdit: event),
     );
   }
 
