@@ -219,7 +219,11 @@ class _AddEventSheetState extends State<AddEventSheet> {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final appState = AppStateProvider.of(context);
-    final isAvailable = appState.isEventTimeAvailable(_eventStartDateTime, _eventEndDateTime);
+    final isAvailable = appState.isEventTimeAvailable(
+      _eventStartDateTime, 
+      _eventEndDateTime,
+      excludeEventId: widget.eventToEdit?.id,
+    );
 
     return Container(
       padding: EdgeInsets.fromLTRB(
