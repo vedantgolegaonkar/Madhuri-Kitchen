@@ -82,6 +82,7 @@ class MoreScreen extends StatelessWidget {
             label: 'Orders & Invoices',
             onTap: () => _showSheet(context, const _InvoicesSheet()),
           ),
+          /*
           _buildMenuItem(
             context: context,
             icon: Icons.restaurant_menu_rounded,
@@ -94,6 +95,7 @@ class MoreScreen extends StatelessWidget {
             label: 'Delivery Routes',
             onTap: () => _showSheet(context, const _DeliveryRoutesSheet()),
           ),
+          */
           const Divider(height: 32, indent: 16, endIndent: 16),
           _buildMenuItem(
             context: context,

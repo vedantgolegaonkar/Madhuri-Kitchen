@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../core/theme/theme.dart';
 import '../widgets/widgets.dart';
 import '../utils/pdf_generator.dart';
@@ -436,7 +437,7 @@ class _QuotationGeneratorScreenState extends State<QuotationGeneratorScreen> {
                   ),
                   SecondaryButton(
                     label: 'Send on Whatsapp',
-                    icon: Icons.chat_rounded,
+                    icon: FontAwesomeIcons.whatsapp,
                     onPressed: _sendOnWhatsApp,
                   ),
                 ],
