@@ -17,7 +17,6 @@ class CalendarScreen extends StatefulWidget {
 }
 
 class _CalendarScreenState extends State<CalendarScreen> {
-  CalendarFormat _calendarFormat = CalendarFormat.month;
   DateTime _focusedDay = DateTime.now();
   DateTime? _selectedDay;
 
@@ -134,20 +133,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 firstDay: DateTime.now().subtract(const Duration(days: 365 * 2)),
                 lastDay: DateTime.now().add(const Duration(days: 365 * 2)),
                 focusedDay: _focusedDay,
-                calendarFormat: _calendarFormat,
+                calendarFormat: CalendarFormat.month,
                 selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
                 onDaySelected: (selectedDay, focusedDay) {
                   if (!isSameDay(_selectedDay, selectedDay)) {
                     setState(() {
                       _selectedDay = selectedDay;
                       _focusedDay = focusedDay;
-                    });
-                  }
-                },
-                onFormatChanged: (format) {
-                  if (_calendarFormat != format) {
-                    setState(() {
-                      _calendarFormat = format;
                     });
                   }
                 },
@@ -159,11 +151,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 eventLoader: (day) {
                   final date = DateTime(day.year, day.month, day.day);
                   return eventsByDate[date] ?? <Event>[];
-                },
-                availableCalendarFormats: const {
-                  CalendarFormat.month: 'Month',
-                  CalendarFormat.twoWeeks: '2 Weeks',
-                  CalendarFormat.week: 'Week',
                 },
                 calendarStyle: CalendarStyle(
                   todayDecoration: BoxDecoration(
@@ -180,11 +167,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   ),
                 ),
                 headerStyle: const HeaderStyle(
-                  formatButtonTextStyle: TextStyle(color: AppColors.secondary),
-                  formatButtonDecoration: BoxDecoration(
-                    border: Border.fromBorderSide(BorderSide(color: AppColors.secondary)),
-                    borderRadius: BorderRadius.all(Radius.circular(12.0)),
-                  ),
+                  formatButtonVisible: false,
+                  titleCentered: true,
                 ),
                 calendarBuilders: CalendarBuilders(
                   markerBuilder: (context, date, events) {
