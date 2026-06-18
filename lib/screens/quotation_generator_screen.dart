@@ -56,7 +56,14 @@ class _QuotationGeneratorScreenState extends State<QuotationGeneratorScreen> {
   }
 
   Future<void> _generateAndSharePdf({required bool isWhatsApp}) async {
-    final clientName = _clientNameController.text.trim().isEmpty ? 'Client Name' : _clientNameController.text.trim();
+    final clientName = _clientNameController.text.trim();
+    if (clientName.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a Client Name first.')),
+      );
+      return;
+    }
+
     final guestCount = int.tryParse(_guestCountController.text.trim()) ?? 0;
     final amount = double.tryParse(_amountController.text.trim()) ?? 0.0;
     final notes = _notesController.text.trim();
