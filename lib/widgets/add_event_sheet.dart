@@ -134,7 +134,6 @@ class _AddEventSheetState extends State<AddEventSheet> {
       
       final budget = double.tryParse(_budgetController.text) ?? 50000.0;
       final advance = double.tryParse(_advanceController.text) ?? 10000.0;
-      final pending = budget - advance;
 
       final newEvent = Event(
         id: isEdit ? widget.eventToEdit!.id : 'ev_${DateTime.now().millisecondsSinceEpoch}',

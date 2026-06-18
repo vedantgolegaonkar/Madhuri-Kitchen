@@ -6,7 +6,6 @@ import '../core/state/app_state.dart';
 import '../core/state/app_state_provider.dart';
 import '../widgets/widgets.dart';
 import 'add_customer_screen.dart';
-import '../models/payment_record.dart';
 
 /// Screen showing full details of a customer, payment card, timeline, and quick actions.
 class CustomerDetailsScreen extends StatefulWidget {
