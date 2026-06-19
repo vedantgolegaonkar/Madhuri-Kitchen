@@ -12,6 +12,7 @@ import '../../data/repositories/invoice_repository.dart';
 import '../../models/app_notification.dart';
 import '../../models/quotation.dart';
 import '../../services/calendar_sync_service.dart';
+import '../../services/local_notification_service.dart';
 
 export '../../models/customer.dart';
 export '../../models/event.dart';
@@ -434,10 +435,13 @@ class AppState extends ChangeNotifier {
 
   Future<void> addEvent(Event event) async {
     String? deviceEventId;
-    if (event.status != StatusType.cancelled) {
+    if (event.status == StatusType.active) {
       deviceEventId = await CalendarSyncService.syncEventToDevice(event);
     }
     final finalEvent = event.copyWith(deviceCalendarEventId: deviceEventId);
+    if (finalEvent.status == StatusType.active) {
+      LocalNotificationService.scheduleEventReminders(finalEvent);
+    }
     _eventRepo.addEvent(finalEvent);
     _notificationRepo.addNotification(AppNotification(
       id: 'n_${DateTime.now().millisecondsSinceEpoch}',
@@ -451,13 +455,18 @@ class AppState extends ChangeNotifier {
 
   Future<void> updateEvent(Event updatedEvent) async {
     String? deviceEventId = updatedEvent.deviceCalendarEventId;
-    if (updatedEvent.status == StatusType.cancelled) {
+    if (updatedEvent.status != StatusType.active) {
       await CalendarSyncService.deleteEventBySearch(updatedEvent);
       deviceEventId = null;
     } else {
       deviceEventId = await CalendarSyncService.syncEventToDevice(updatedEvent);
     }
     final finalEvent = updatedEvent.copyWith(deviceCalendarEventId: deviceEventId);
+    if (finalEvent.status == StatusType.active) {
+      LocalNotificationService.scheduleEventReminders(finalEvent);
+    } else {
+      LocalNotificationService.cancelEventReminders(finalEvent);
+    }
     _eventRepo.updateEvent(finalEvent);
     _notificationRepo.addNotification(AppNotification(
       id: 'n_${DateTime.now().millisecondsSinceEpoch}',
@@ -474,7 +483,7 @@ class AppState extends ChangeNotifier {
     final updatedEvent = event.copyWith(status: newStatus);
     
     String? deviceEventId = updatedEvent.deviceCalendarEventId;
-    if (newStatus == StatusType.cancelled) {
+    if (newStatus != StatusType.active) {
       await CalendarSyncService.deleteEventBySearch(updatedEvent);
       deviceEventId = null;
     } else {
@@ -482,6 +491,11 @@ class AppState extends ChangeNotifier {
     }
     
     final finalEvent = updatedEvent.copyWith(deviceCalendarEventId: deviceEventId);
+    if (finalEvent.status == StatusType.active) {
+      LocalNotificationService.scheduleEventReminders(finalEvent);
+    } else {
+      LocalNotificationService.cancelEventReminders(finalEvent);
+    }
     _eventRepo.updateEvent(finalEvent);
     _notificationRepo.addNotification(AppNotification(
       id: 'n_${DateTime.now().millisecondsSinceEpoch}',
@@ -512,6 +526,7 @@ class AppState extends ChangeNotifier {
     ));
     if (event.id.isNotEmpty) {
       await CalendarSyncService.deleteEventBySearch(event);
+      LocalNotificationService.cancelEventReminders(event);
     }
     _eventRepo.deleteEvent(id);
   }
