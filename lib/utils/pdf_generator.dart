@@ -16,7 +16,7 @@ class PdfGenerator {
     final pdf = pw.Document();
 
     final dateFormat = DateFormat('dd MMM yyyy');
-    final currencyFormat = NumberFormat.currency(symbol: '₹', decimalDigits: 2);
+    final currencyFormat = NumberFormat.currency(symbol: 'Rs. ', decimalDigits: 2);
 
     pdf.addPage(
       pw.Page(

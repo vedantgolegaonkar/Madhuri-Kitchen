@@ -1,3 +1,4 @@
+import '../utils/toast_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../core/theme/theme.dart';
@@ -181,12 +182,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
       
       Navigator.of(context).pop(customer);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Customer "${customer.name}" ${isEdit ? 'updated' : 'saved'} successfully'),
-          backgroundColor: AppColors.successDark,
-        ),
-      );
+      ToastHelper.showSuccess(context, 'Customer "${customer.name}" ${isEdit ? 'updated' : 'saved'} successfully');
     }
   }
 

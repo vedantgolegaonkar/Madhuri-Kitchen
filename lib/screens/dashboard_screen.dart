@@ -9,6 +9,11 @@ import '../widgets/add_event_sheet.dart';
 import 'notifications_screen.dart';
 import 'reports_screen.dart';
 import 'quotation_generator_screen.dart';
+import 'events_screen.dart';
+import 'reminders_screen.dart';
+import 'pending_payments_screen.dart';
+import 'customer_details_screen.dart';
+import 'event_details_screen.dart';
 
 /// Production-ready Dashboard Screen.
 ///
@@ -65,12 +70,12 @@ class DashboardScreen extends StatelessWidget {
 
             // ─── Section 3: Pending Payments ────────────────────────
             SliverToBoxAdapter(
-              child: _buildPendingPayments(appState, currencyFormat),
+              child: _buildPendingPayments(context, appState, currencyFormat),
             ),
 
             // ─── Section 4: Upcoming Reminders ──────────────────────
             SliverToBoxAdapter(
-              child: _buildUpcomingReminders(appState),
+              child: _buildUpcomingReminders(context, appState),
             ),
 
             // ─── Section 5: Quick Actions ───────────────────────────
@@ -138,7 +143,7 @@ class DashboardScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 1),
                 Text(
-                  'Madhuri Patil',
+                  'Madhuri Kulkarni',
                   style: AppTypography.title.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -276,7 +281,7 @@ class DashboardScreen extends StatelessWidget {
                 icon: Icons.wb_sunny_rounded,
                 iconColor: AppColors.warningDark,
                 iconBackgroundColor: AppColors.warningSurface,
-                trend: '+2',
+                trend: appState.recentLunchTrend > 0 ? '+${appState.recentLunchTrend}' : null,
                 trendIsPositive: true,
               ),
               DashboardStatCard(
@@ -285,15 +290,15 @@ class DashboardScreen extends StatelessWidget {
                 icon: Icons.nightlight_round,
                 iconColor: AppColors.secondaryDark,
                 iconBackgroundColor: AppColors.secondarySurface,
-                trend: '+1',
+                trend: appState.recentDinnerTrend > 0 ? '+${appState.recentDinnerTrend}' : null,
                 trendIsPositive: true,
               ),
               DashboardStatCard(
-                label: 'Both',
-                value: appState.bothTiffinCount.toString(),
-                icon: Icons.restaurant_rounded,
-                iconColor: AppColors.successDark,
-                iconBackgroundColor: AppColors.successSurface,
+                label: 'On Leave',
+                value: appState.pausedTiffinCount.toString(),
+                icon: Icons.pause_circle_outline_rounded,
+                iconColor: AppColors.danger,
+                iconBackgroundColor: const Color(0xFFFEE2E2),
               ),
               DashboardStatCard(
                 label: 'Total Active',
@@ -301,7 +306,7 @@ class DashboardScreen extends StatelessWidget {
                 icon: Icons.groups_rounded,
                 iconColor: AppColors.secondary,
                 iconBackgroundColor: AppColors.secondaryBg,
-                trend: '+5%',
+                trend: appState.recentTotalTrend > 0 ? '+${appState.recentTotalTrend}' : null,
                 trendIsPositive: true,
               ),
             ],
@@ -329,7 +334,11 @@ class DashboardScreen extends StatelessWidget {
         SectionHeader(
           title: 'Upcoming Events',
           actionLabel: 'View All',
-          onAction: () {},
+          onAction: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (context) => const EventsScreen()),
+            );
+          },
         ),
         AppSpacing.vXs,
         Padding(
@@ -385,14 +394,35 @@ class DashboardScreen extends StatelessWidget {
   // ─── SECTION 3: PENDING PAYMENTS ──────────────────────────────────
   // ═══════════════════════════════════════════════════════════════════
 
-  Widget _buildPendingPayments(AppState appState, NumberFormat currencyFormat) {
+  Widget _buildPendingPayments(BuildContext context, AppState appState, NumberFormat currencyFormat) {
+    final payments = appState.pendingPayments;
+    final dashboardPayments = payments.take(3).toList();
+
     return Column(
       children: [
         AppSpacing.vXl,
         SectionHeader(
           title: 'Pending Payments',
           actionLabel: 'Collect',
-          onAction: () {},
+          onAction: () {
+            Navigator.push(
+              context,
+              PageRouteBuilder(
+                pageBuilder: (context, animation, secondaryAnimation) => const PendingPaymentsScreen(),
+                transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                  const begin = Offset(1.0, 0.0);
+                  const end = Offset.zero;
+                  const curve = Curves.fastOutSlowIn;
+                  var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+                  var offsetAnimation = animation.drive(tween);
+                  return SlideTransition(
+                    position: offsetAnimation,
+                    child: child,
+                  );
+                },
+              ),
+            );
+          },
         ),
         AppSpacing.vXs,
         Padding(
@@ -457,25 +487,54 @@ class DashboardScreen extends StatelessWidget {
                   ),
                 ),
 
-                // ─── Breakdown rows ─────────────────────────────────
-                _PaymentRow(
-                  icon: Icons.person_outline_rounded,
-                  label: 'Customer Pending',
-                  amount: currencyFormat.format(appState.customerPendingTotal),
-                  iconColor: AppColors.warningDark,
-                  iconBgColor: AppColors.warningSurface,
-                  onTap: () {},
-                ),
-                const Divider(height: 0, indent: 56, endIndent: 16),
-                _PaymentRow(
-                  icon: Icons.celebration_outlined,
-                  label: 'Event Pending',
-                  amount: currencyFormat.format(appState.eventPendingTotal),
-                  iconColor: AppColors.secondaryDark,
-                  iconBgColor: AppColors.secondarySurface,
-                  onTap: () {},
-                  isLast: true,
-                ),
+                // ─── Individual Pending Payments (up to 3) ──────────
+                if (dashboardPayments.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+                    child: Center(
+                      child: Text(
+                        'No pending payments outstanding',
+                        style: TextStyle(color: AppColors.textTertiary),
+                      ),
+                    ),
+                  )
+                else
+                  ...dashboardPayments.asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final payment = entry.value;
+                    final isLast = index == dashboardPayments.length - 1;
+
+                    return Column(
+                      children: [
+                        _PaymentRow(
+                          icon: payment.isEvent ? Icons.celebration_outlined : Icons.person_outline_rounded,
+                          label: payment.name,
+                          subtitle: payment.type,
+                          amount: currencyFormat.format(payment.amount),
+                          iconColor: payment.isEvent ? AppColors.secondaryDark : AppColors.warningDark,
+                          iconBgColor: payment.isEvent ? AppColors.secondarySurface : AppColors.warningSurface,
+                          onTap: () {
+                            if (payment.isEvent) {
+                              final eventId = payment.id.replaceFirst('evt_', '');
+                              final event = appState.events.firstWhere((e) => e.id == eventId);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(builder: (context) => EventDetailsScreen(event: event)),
+                              );
+                            } else {
+                              final customerId = payment.id.replaceFirst('cust_', '');
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(builder: (context) => CustomerDetailsScreen(customerId: customerId)),
+                              );
+                            }
+                          },
+                          isLast: isLast,
+                        ),
+                        if (!isLast) const Divider(height: 0, indent: 56, endIndent: 16),
+                      ],
+                    );
+                  }),
               ],
             ),
           ),
@@ -488,10 +547,13 @@ class DashboardScreen extends StatelessWidget {
   // ─── SECTION 4: UPCOMING REMINDERS ────────────────────────────────
   // ═══════════════════════════════════════════════════════════════════
 
-  Widget _buildUpcomingReminders(AppState appState) {
+  Widget _buildUpcomingReminders(BuildContext context, AppState appState) {
     final reminders = appState.reminders;
 
     if (reminders.isEmpty) return const SizedBox.shrink();
+
+    // Show maximum of 3 reminders on dashboard
+    final dashboardReminders = reminders.take(3).toList();
 
     return Column(
       children: [
@@ -499,13 +561,31 @@ class DashboardScreen extends StatelessWidget {
         SectionHeader(
           title: 'Upcoming Reminders',
           actionLabel: 'All',
-          onAction: () {},
+          onAction: () {
+            Navigator.push(
+              context,
+              PageRouteBuilder(
+                pageBuilder: (context, animation, secondaryAnimation) => const RemindersScreen(),
+                transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                  const begin = Offset(1.0, 0.0);
+                  const end = Offset.zero;
+                  const curve = Curves.fastOutSlowIn;
+                  var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+                  var offsetAnimation = animation.drive(tween);
+                  return SlideTransition(
+                    position: offsetAnimation,
+                    child: child,
+                  );
+                },
+              ),
+            );
+          },
         ),
         AppSpacing.vXs,
         Padding(
           padding: AppSpacing.pagePadding,
           child: Column(
-            children: reminders.map((reminder) {
+            children: dashboardReminders.map((reminder) {
               return Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.xs),
                 child: ReminderCard(
@@ -689,6 +769,7 @@ class _PaymentRow extends StatelessWidget {
   const _PaymentRow({
     required this.icon,
     required this.label,
+    this.subtitle,
     required this.amount,
     required this.iconColor,
     required this.iconBgColor,
@@ -698,6 +779,7 @@ class _PaymentRow extends StatelessWidget {
 
   final IconData icon;
   final String label;
+  final String? subtitle;
   final String amount;
   final Color iconColor;
   final Color iconBgColor;
@@ -732,11 +814,26 @@ class _PaymentRow extends StatelessWidget {
             ),
             AppSpacing.hSm,
             Expanded(
-              child: Text(
-                label,
-                style: AppTypography.bodyMedium.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: AppTypography.bodyMedium.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      style: AppTypography.caption.copyWith(
+                        color: AppColors.textTertiary,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
             Text(
@@ -744,6 +841,7 @@ class _PaymentRow extends StatelessWidget {
               style: AppTypography.title.copyWith(
                 fontWeight: FontWeight.w700,
                 fontSize: 15,
+                color: AppColors.danger,
               ),
             ),
             const SizedBox(width: 4),

@@ -1,3 +1,4 @@
+import '../utils/toast_helper.dart';
 import 'package:flutter/material.dart';
 import '../core/theme/theme.dart';
 import '../core/state/app_state.dart';
@@ -58,12 +59,7 @@ class _AddCustomerSheetState extends State<AddCustomerSheet> {
       appState.addCustomer(newCustomer);
       Navigator.of(context).pop();
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Customer "${newCustomer.name}" added successfully'),
-          backgroundColor: AppColors.successDark,
-        ),
-      );
+      ToastHelper.showSuccess(context, 'Customer "${newCustomer.name}" added successfully');
     }
   }
 

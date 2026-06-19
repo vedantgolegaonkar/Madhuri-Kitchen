@@ -16,6 +16,8 @@ class Event {
   final double budget;
   final double advancePaid;
 
+  final String? deviceCalendarEventId;
+
   Event({
     required this.id,
     required this.eventName,
@@ -30,6 +32,7 @@ class Event {
     required this.status,
     required this.budget,
     required this.advancePaid,
+    this.deviceCalendarEventId,
   });
 
   double get balancePending => budget - advancePaid;
@@ -54,6 +57,7 @@ class Event {
     StatusType? status,
     double? budget,
     double? advancePaid,
+    String? deviceCalendarEventId,
   }) {
     return Event(
       id: id ?? this.id,
@@ -69,6 +73,7 @@ class Event {
       status: status ?? this.status,
       budget: budget ?? this.budget,
       advancePaid: advancePaid ?? this.advancePaid,
+      deviceCalendarEventId: deviceCalendarEventId ?? this.deviceCalendarEventId,
     );
   }
 
@@ -87,6 +92,7 @@ class Event {
       'status': status.name,
       'budget': budget,
       'advancePaid': advancePaid,
+      'deviceCalendarEventId': deviceCalendarEventId,
     };
   }
 
@@ -108,6 +114,7 @@ class Event {
       ),
       budget: (map['budget'] ?? 0.0).toDouble(),
       advancePaid: (map['advancePaid'] ?? 0.0).toDouble(),
+      deviceCalendarEventId: map['deviceCalendarEventId'],
     );
   }
 }

@@ -1,3 +1,4 @@
+import '../utils/toast_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -6,55 +7,80 @@ import '../core/state/app_state.dart';
 import '../core/state/app_state_provider.dart';
 import '../widgets/status_chip.dart';
 import '../widgets/add_event_sheet.dart';
+import '../models/quotation.dart';
+import '../utils/pdf_generator.dart';
+import '../utils/share_helper.dart';
 
 class EventDetailsScreen extends StatelessWidget {
   final Event event;
 
   const EventDetailsScreen({super.key, required this.event});
 
-  Future<void> _callClient(BuildContext context) async {
-    if (event.mobileNumber.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No mobile number provided for this client.')),
-      );
+  Future<void> _callClient(BuildContext context, Event currentEvent) async {
+    if (currentEvent.mobileNumber.isEmpty) {
+      ToastHelper.showInfo(context, 'No mobile number provided for this client.');
       return;
     }
-    final url = Uri.parse('tel:${event.mobileNumber}');
+    final url = Uri.parse('tel:${currentEvent.mobileNumber}');
     if (await canLaunchUrl(url)) {
       await launchUrl(url);
     } else {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not launch dialer for ${event.mobileNumber}.')),
-        );
+        ToastHelper.showInfo(context, 'Could not launch dialer for ${currentEvent.mobileNumber}.');
       }
     }
   }
 
-  void _generateQuote(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Quotation generated successfully!'),
-        backgroundColor: AppColors.successDark,
-      ),
-    );
+  Future<void> _generateQuote(BuildContext context, Event currentEvent) async {
+    try {
+      final quotationId = 'quot_${DateTime.now().millisecondsSinceEpoch}';
+      final quotation = Quotation(
+        id: quotationId,
+        clientName: currentEvent.clientName,
+        eventId: currentEvent.id,
+        pdfStorageUrl: '',
+        totalAmount: currentEvent.budget,
+        createdAt: DateTime.now(),
+        status: InvoiceStatus.unpaid,
+      );
+
+      final bytes = await PdfGenerator.generateQuotationPdf(
+        event: currentEvent,
+        quotation: quotation,
+        businessName: "Madhuri's Kitchen",
+        businessAddress: "Pune, Maharashtra",
+        businessPhone: "+91 9876543210",
+      );
+
+      if (context.mounted) {
+        AppStateProvider.of(context).addInvoice(quotation);
+        ToastHelper.showSuccess(context, 'Quotation generated and saved successfully!');
+      }
+
+      await ShareHelper.sharePdfBytes(bytes: bytes, filename: 'Quotation_${currentEvent.clientName}');
+
+    } catch (e) {
+      if (context.mounted) {
+        ToastHelper.showError(context, 'Error generating quotation: $e');
+      }
+    }
   }
 
-  void _editEvent(BuildContext context) {
+  void _editEvent(BuildContext context, Event currentEvent) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => AddEventSheet(eventToEdit: event),
+      builder: (context) => AddEventSheet(eventToEdit: currentEvent),
     );
   }
 
-  void _deleteEvent(BuildContext context) {
+  void _deleteEvent(BuildContext context, Event currentEvent) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Event'),
-        content: Text('Are you sure you want to delete "${event.eventName}"? This cannot be undone.'),
+        content: Text('Are you sure you want to delete "${currentEvent.eventName}"? This cannot be undone.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
@@ -62,15 +88,10 @@ class EventDetailsScreen extends StatelessWidget {
           ),
           TextButton(
             onPressed: () {
-              AppStateProvider.of(context).deleteEvent(event.id);
+              AppStateProvider.of(context).deleteEvent(currentEvent.id);
               Navigator.of(ctx).pop(); // pop dialog
               Navigator.of(context).pop(); // pop screen
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Event "${event.eventName}" deleted.'),
-                  backgroundColor: AppColors.dangerDark,
-                ),
-              );
+              ToastHelper.showError(context, 'Event "${currentEvent.eventName}" deleted.');
             },
             style: TextButton.styleFrom(foregroundColor: AppColors.danger),
             child: const Text('Delete'),
@@ -141,6 +162,9 @@ class EventDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final appState = AppStateProvider.of(context);
+    final currentEvent = appState.events.firstWhere((e) => e.id == event.id, orElse: () => event);
+
     final currencyFormat = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
     final dateFormat = DateFormat('dd MMM yyyy');
     final timeFormat = DateFormat('hh:mm a');
@@ -152,7 +176,7 @@ class EventDetailsScreen extends StatelessWidget {
         backgroundColor: AppColors.card,
         surfaceTintColor: Colors.transparent,
         actions: [
-          StatusChip(label: event.status.name.toUpperCase(), statusType: event.status),
+          StatusChip(label: currentEvent.status.name.toUpperCase(), statusType: currentEvent.status),
           AppSpacing.hMd,
         ],
       ),
@@ -162,7 +186,7 @@ class EventDetailsScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              event.eventName,
+              currentEvent.eventName,
               style: AppTypography.h2.copyWith(fontWeight: FontWeight.bold),
             ),
             AppSpacing.vMd,
@@ -172,8 +196,8 @@ class EventDetailsScreen extends StatelessWidget {
             _buildCard(
               child: Column(
                 children: [
-                  _buildInfoRow('Client Name', event.clientName),
-                  _buildInfoRow('Mobile Number', event.mobileNumber),
+                  _buildInfoRow('Client Name', currentEvent.clientName),
+                  _buildInfoRow('Mobile Number', currentEvent.mobileNumber),
                 ],
               ),
             ),
@@ -183,12 +207,12 @@ class EventDetailsScreen extends StatelessWidget {
             _buildCard(
               child: Column(
                 children: [
-                  _buildInfoRow('Date', dateFormat.format(event.eventDate)),
-                  _buildInfoRow('Start Time', timeFormat.format(event.eventDate)),
-                  _buildInfoRow('End Time', timeFormat.format(event.endTime)),
-                  _buildInfoRow('Location', event.venue),
-                  _buildInfoRow('Guest Count', '${event.guestCount} Pax'),
-                  _buildInfoRow('Type', event.eventType),
+                  _buildInfoRow('Date', dateFormat.format(currentEvent.eventDate)),
+                  _buildInfoRow('Start Time', timeFormat.format(currentEvent.eventDate)),
+                  _buildInfoRow('End Time', timeFormat.format(currentEvent.endTime)),
+                  _buildInfoRow('Location', currentEvent.venue),
+                  _buildInfoRow('Guest Count', '${currentEvent.guestCount} Pax'),
+                  _buildInfoRow('Type', currentEvent.eventType),
                 ],
               ),
             ),
@@ -198,20 +222,20 @@ class EventDetailsScreen extends StatelessWidget {
             _buildCard(
               child: Column(
                 children: [
-                  _buildInfoRow('Total Amount', currencyFormat.format(event.budget), isHighlighted: true),
-                  _buildInfoRow('Advance Paid', currencyFormat.format(event.advancePaid), valueColor: AppColors.successDark),
+                  _buildInfoRow('Total Amount', currencyFormat.format(currentEvent.budget), isHighlighted: true),
+                  _buildInfoRow('Advance Paid', currencyFormat.format(currentEvent.advancePaid), valueColor: AppColors.successDark),
                   const Divider(height: 16),
-                  _buildInfoRow('Pending Amount', currencyFormat.format(event.balancePending), isHighlighted: true, valueColor: event.balancePending > 0 ? AppColors.dangerDark : null),
+                  _buildInfoRow('Pending Amount', currencyFormat.format(currentEvent.balancePending), isHighlighted: true, valueColor: currentEvent.balancePending > 0 ? AppColors.dangerDark : null),
                 ],
               ),
             ),
 
             // ─── Notes ───
-            if (event.notes.isNotEmpty) ...[
+            if (currentEvent.notes.isNotEmpty) ...[
               _buildSectionHeader('Notes', Icons.notes_outlined),
               _buildCard(
                 child: Text(
-                  event.notes,
+                  currentEvent.notes,
                   style: AppTypography.bodyMedium,
                 ),
               ),
@@ -224,7 +248,7 @@ class EventDetailsScreen extends StatelessWidget {
               children: [
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () => _callClient(context),
+                    onPressed: () => _callClient(context, currentEvent),
                     icon: const Icon(Icons.phone_outlined, size: 18),
                     label: const Text('Call Client'),
                     style: ElevatedButton.styleFrom(
@@ -238,7 +262,7 @@ class EventDetailsScreen extends StatelessWidget {
                 AppSpacing.hSm,
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () => _generateQuote(context),
+                    onPressed: () => _generateQuote(context, currentEvent),
                     icon: const Icon(Icons.description_outlined, size: 18),
                     label: const Text('Generate Quote'),
                     style: ElevatedButton.styleFrom(
@@ -256,7 +280,7 @@ class EventDetailsScreen extends StatelessWidget {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () => _editEvent(context),
+                    onPressed: () => _editEvent(context, currentEvent),
                     icon: const Icon(Icons.edit_outlined, size: 18),
                     label: const Text('Edit Event'),
                     style: OutlinedButton.styleFrom(
@@ -270,7 +294,7 @@ class EventDetailsScreen extends StatelessWidget {
                 AppSpacing.hSm,
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () => _deleteEvent(context),
+                    onPressed: () => _deleteEvent(context, currentEvent),
                     icon: const Icon(Icons.delete_outline, size: 18),
                     label: const Text('Delete Event'),
                     style: OutlinedButton.styleFrom(

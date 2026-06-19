@@ -1,3 +1,4 @@
+import '../utils/toast_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -23,9 +24,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
   // Triggered when clicking Call Customer
   Future<void> _callCustomer(BuildContext context, String name, String phone) async {
     if (phone.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No mobile number provided for this customer.')),
-      );
+      ToastHelper.showInfo(context, 'No mobile number provided for this customer.');
       return;
     }
     final url = Uri.parse('tel:$phone');
@@ -33,9 +32,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
       await launchUrl(url);
     } else {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not launch dialer for $phone.')),
-        );
+        ToastHelper.showInfo(context, 'Could not launch dialer for $phone.');
       }
     }
   }
@@ -100,12 +97,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
                 final amount = double.parse(controller.text);
                 appState.recordCustomerPayment(customer.id, amount);
                 Navigator.of(context).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Successfully recorded payment of ${currencyFormat.format(amount)}'),
-                    backgroundColor: AppColors.successDark,
-                  ),
-                );
+                ToastHelper.showSuccess(context, 'Successfully recorded payment of ${currencyFormat.format(amount)}');
               }
             },
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.successDark),
@@ -255,9 +247,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
                     icon: const Icon(Icons.copy_rounded, size: 16, color: AppColors.textSecondary),
                     onPressed: () {
                       // Copy to clipboard simulation
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Phone number copied to clipboard')),
-                      );
+                      ToastHelper.showInfo(context, 'Phone number copied to clipboard');
                     },
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
@@ -349,12 +339,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
             onTap: () {
               final newStatus = isPaused ? StatusType.active : StatusType.paused;
               appState.updateCustomerStatus(customer.id, newStatus);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Customer subscription ${isPaused ? 'resumed' : 'paused'} successfully'),
-                  backgroundColor: AppColors.warningDark,
-                ),
-              );
+              ToastHelper.showSuccess(context, 'Customer subscription ${isPaused ? 'resumed' : 'paused'} successfully');
             },
           ),
           // Action: Stop / Start
@@ -366,12 +351,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
             onTap: () {
               final newStatus = isStopped ? StatusType.active : StatusType.stopped;
               appState.updateCustomerStatus(customer.id, newStatus);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Customer subscription ${isStopped ? 'restarted' : 'stopped'} successfully'),
-                  backgroundColor: AppColors.dangerDark,
-                ),
-              );
+              ToastHelper.showError(context, 'Customer subscription ${isStopped ? 'restarted' : 'stopped'} successfully');
             },
           ),
         ],

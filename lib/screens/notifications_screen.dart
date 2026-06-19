@@ -1,3 +1,4 @@
+import '../utils/toast_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shimmer/shimmer.dart';
@@ -95,9 +96,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       await launchUrl(url);
     } else {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not launch dialer.')),
-        );
+        ToastHelper.showInfo(context, 'Could not launch dialer.');
       }
     }
   }

@@ -5,6 +5,8 @@ import 'package:fl_chart/fl_chart.dart';
 import '../core/theme/theme.dart';
 import '../core/state/app_state.dart';
 import '../core/state/app_state_provider.dart';
+import '../widgets/widgets.dart';
+import '../utils/report_exporter.dart';
 
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({super.key});
@@ -37,14 +39,26 @@ class _ReportsScreenState extends State<ReportsScreen> {
     });
   }
 
-  void _exportReport(String format) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Exporting report as $format...'),
-        backgroundColor: AppColors.successDark,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+  void _exportReport(String format, AppState appState, ReportsMetrics metrics) {
+    if (format == 'PDF') {
+      ReportExporter.exportToPdf(
+        context: context,
+        appState: appState,
+        startDate: _startDate,
+        endDate: _endDate,
+        selectedRange: _selectedRange,
+        metrics: metrics,
+      );
+    } else {
+      ReportExporter.exportToExcel(
+        context: context,
+        appState: appState,
+        startDate: _startDate,
+        endDate: _endDate,
+        selectedRange: _selectedRange,
+        metrics: metrics,
+      );
+    }
   }
 
   @override
@@ -85,11 +99,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildExportActions(),
+            _buildExportActions(appState, metrics),
             AppSpacing.vLg,
             _buildRevenueOverviewCards(metrics),
             AppSpacing.vLg,
-            _buildTrendChart(),
+            _buildTrendChart(appState),
             AppSpacing.vLg,
             _buildRevenueSplitPieChart(metrics),
             AppSpacing.vLg,
@@ -100,12 +114,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  Widget _buildExportActions() {
+  Widget _buildExportActions(AppState appState, ReportsMetrics metrics) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
         OutlinedButton.icon(
-          onPressed: () => _exportReport('PDF'),
+          onPressed: () => _exportReport('PDF', appState, metrics),
           icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
           label: const Text('Export PDF'),
           style: OutlinedButton.styleFrom(
@@ -115,7 +129,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         ),
         AppSpacing.hSm,
         OutlinedButton.icon(
-          onPressed: () => _exportReport('Excel'),
+          onPressed: () => _exportReport('Excel', appState, metrics),
           icon: const Icon(Icons.table_chart_rounded, size: 18),
           label: const Text('Export Excel'),
           style: OutlinedButton.styleFrom(
@@ -212,7 +226,54 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  Widget _buildTrendChart() {
+  List<FlSpot> _calculateTrendSpots(AppState appState) {
+    final totalDays = _endDate.difference(_startDate).inDays;
+    final interval = totalDays / 3.0;
+
+    final List<double> values = [0.0, 0.0, 0.0, 0.0];
+
+    // 1. Event revenues (advance paid, or full budget if completed)
+    for (final event in appState.events) {
+      if (event.status != StatusType.cancelled) {
+        if (event.eventDate.isAfter(_startDate.subtract(const Duration(days: 1))) &&
+            event.eventDate.isBefore(_endDate.add(const Duration(days: 1)))) {
+          final diffDays = event.eventDate.difference(_startDate).inDays;
+          int period = (diffDays / (interval == 0 ? 1 : interval)).floor();
+          if (period < 0) period = 0;
+          if (period > 3) period = 3;
+          
+          final collected = event.status == StatusType.completed ? event.budget : event.advancePaid;
+          values[period] += collected;
+        }
+      }
+    }
+
+    // 2. Customer payments from history
+    for (final customer in appState.customers) {
+      for (final payment in customer.paymentHistory) {
+        if (payment.date.isAfter(_startDate.subtract(const Duration(days: 1))) &&
+            payment.date.isBefore(_endDate.add(const Duration(days: 1)))) {
+          final diffDays = payment.date.difference(_startDate).inDays;
+          int period = (diffDays / (interval == 0 ? 1 : interval)).floor();
+          if (period < 0) period = 0;
+          if (period > 3) period = 3;
+          
+          values[period] += payment.amount;
+        }
+      }
+    }
+
+    return [
+      FlSpot(0, values[0]),
+      FlSpot(1, values[1]),
+      FlSpot(2, values[2]),
+      FlSpot(3, values[3]),
+    ];
+  }
+
+  Widget _buildTrendChart(AppState appState) {
+    final spots = _calculateTrendSpots(appState);
+
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
@@ -234,18 +295,40 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   show: true,
                   rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
                   topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  leftTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 42,
+                      getTitlesWidget: (value, meta) {
+                        return Text(
+                          value >= 1000 ? '${(value / 1000).toStringAsFixed(0)}k' : value.toStringAsFixed(0),
+                          style: const TextStyle(color: AppColors.textTertiary, fontSize: 10),
+                        );
+                      },
+                    ),
+                  ),
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
                       getTitlesWidget: (value, meta) {
-                        const style = TextStyle(color: AppColors.textTertiary, fontSize: 12);
+                        const style = TextStyle(color: AppColors.textTertiary, fontSize: 10, fontWeight: FontWeight.w500);
                         Widget text;
-                        switch (value.toInt()) {
-                          case 0: text = const Text('Jan', style: style); break;
-                          case 2: text = const Text('Feb', style: style); break;
-                          case 4: text = const Text('Mar', style: style); break;
-                          case 6: text = const Text('Apr', style: style); break;
-                          default: text = const Text('', style: style); break;
+                        final index = value.toInt();
+                        if (index < 0 || index > 3) return const SizedBox.shrink();
+
+                        if (_selectedRange == 'This Month') {
+                          final labels = ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4'];
+                          text = Text(labels[index], style: style);
+                        } else if (_selectedRange == 'Last 3 Months') {
+                          final now = DateTime.now();
+                          final m1 = DateFormat('MMM').format(DateTime(now.year, now.month - 2, 1));
+                          final m2 = DateFormat('MMM').format(DateTime(now.year, now.month - 1, 1));
+                          final m3 = DateFormat('MMM').format(now);
+                          final labels = [m1, m2, m3, ''];
+                          text = Text(labels[index], style: style);
+                        } else {
+                          final labels = ['Q1', 'Q2', 'Q3', 'Q4'];
+                          text = Text(labels[index], style: style);
                         }
                         return SideTitleWidget(axisSide: meta.axisSide, child: text);
                       },
@@ -255,12 +338,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 borderData: FlBorderData(show: false),
                 lineBarsData: [
                   LineChartBarData(
-                    spots: const [
-                      FlSpot(0, 30000),
-                      FlSpot(2, 45000),
-                      FlSpot(4, 35000),
-                      FlSpot(6, 60000),
-                    ],
+                    spots: spots,
                     isCurved: true,
                     color: AppColors.secondary,
                     barWidth: 4,

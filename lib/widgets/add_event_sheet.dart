@@ -1,3 +1,4 @@
+import '../utils/toast_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../core/theme/theme.dart';
@@ -146,7 +147,7 @@ class _AddEventSheetState extends State<AddEventSheet> {
         guestCount: int.tryParse(_guestsController.text) ?? 100,
         budget: budget,
         advancePaid: advance,
-        status: isEdit ? widget.eventToEdit!.status : _status,
+        status: _status,
         eventType: _eventType,
         notes: _notesController.text.trim(),
       );
@@ -159,12 +160,7 @@ class _AddEventSheetState extends State<AddEventSheet> {
       
       Navigator.pop(context);
       
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Event "${newEvent.eventName}" ${isEdit ? 'updated' : 'saved'} successfully!'),
-          backgroundColor: AppColors.successDark,
-        ),
-      );
+      ToastHelper.showSuccess(context, 'Event "${newEvent.eventName}" ${isEdit ? 'updated' : 'saved'} successfully!');
     }
   }
 
@@ -521,6 +517,19 @@ class _AddEventSheetState extends State<AddEventSheet> {
                                       ),
                                       const SizedBox(width: 8),
                                       const Text('Confirmed'),
+                                    ],
+                                  ),
+                                ),
+                                DropdownMenuItem(
+                                  value: StatusType.cancelled,
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 8, height: 8,
+                                        decoration: const BoxDecoration(color: AppColors.danger, shape: BoxShape.circle),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      const Text('Cancelled'),
                                     ],
                                   ),
                                 ),

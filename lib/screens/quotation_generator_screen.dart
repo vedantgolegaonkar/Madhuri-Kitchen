@@ -1,3 +1,4 @@
+import '../utils/toast_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -59,9 +60,7 @@ class _QuotationGeneratorScreenState extends State<QuotationGeneratorScreen> {
   void _saveInvoice() {
     final clientName = _clientNameController.text.trim();
     if (clientName.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a Client Name first.')),
-      );
+      ToastHelper.showInfo(context, 'Please enter a Client Name first.');
       return;
     }
 
@@ -81,18 +80,14 @@ class _QuotationGeneratorScreenState extends State<QuotationGeneratorScreen> {
 
     AppStateProvider.of(context).addInvoice(quotation);
     
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Invoice saved successfully!')),
-    );
+    ToastHelper.showSuccess(context, 'Invoice saved successfully!');
     Navigator.of(context).pop();
   }
 
   Future<void> _sendOnWhatsApp() async {
     final clientName = _clientNameController.text.trim();
     if (clientName.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a Client Name first.')),
-      );
+      ToastHelper.showInfo(context, 'Please enter a Client Name first.');
       return;
     }
 
@@ -151,7 +146,7 @@ class _QuotationGeneratorScreenState extends State<QuotationGeneratorScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error generating PDF: $e')));
+        ToastHelper.showError(context, 'Error generating PDF: $e');
       }
     }
   }

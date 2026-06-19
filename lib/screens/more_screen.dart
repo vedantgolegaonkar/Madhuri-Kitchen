@@ -1,3 +1,4 @@
+import '../utils/toast_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../core/theme/theme.dart';
@@ -502,7 +503,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
             contentPadding: EdgeInsets.zero,
             onTap: () {
               Navigator.of(context).pop();
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Backup successful!')));
+              ToastHelper.showSuccess(context, 'Backup successful!');
             },
           ),
           const SizedBox(height: 24),

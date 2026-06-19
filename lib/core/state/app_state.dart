@@ -11,6 +11,7 @@ import '../../data/repositories/invoice_repository.dart';
 
 import '../../models/app_notification.dart';
 import '../../models/quotation.dart';
+import '../../services/calendar_sync_service.dart';
 
 export '../../models/customer.dart';
 export '../../models/event.dart';
@@ -35,6 +36,28 @@ class ReportsMetrics {
     required this.eventRevenue,
     required this.topCustomers,
     required this.completedEvents,
+  });
+}
+
+
+/// Pending Payment Model representing outstanding balances.
+class PendingPayment {
+  final String id;
+  final String name;
+  final String type;
+  final double amount;
+  final DateTime date;
+  final String phone;
+  final bool isEvent;
+
+  PendingPayment({
+    required this.id,
+    required this.name,
+    required this.type,
+    required this.amount,
+    required this.date,
+    required this.phone,
+    required this.isEvent,
   });
 }
 
@@ -138,40 +161,133 @@ class AppState extends ChangeNotifier {
   }
 
   // --- Reminder Database ---
-  final List<Reminder> _reminders = [
-    Reminder(
-      id: 'r1',
-      title: 'Collect payment from Rajesh',
-      subtitle: 'Tiffin subscription — ₹4,500 due',
-      time: '10:00 AM',
-      icon: Icons.payments_outlined,
-      iconColor: const Color(0xFFF59E0B),
-      iconBackgroundColor: const Color(0xFFFEF3C7),
-    ),
-    Reminder(
-      id: 'r2',
-      title: 'Sharma Wedding menu finalize',
-      subtitle: 'Confirm menu with client before Jun 20',
-      time: 'Jun 20',
-      icon: Icons.restaurant_menu_rounded,
-      iconColor: const Color(0xFFEF4444),
-      iconBackgroundColor: const Color(0xFFFEE2E2),
-    ),
-    Reminder(
-      id: 'r3',
-      title: 'Purchase vegetables for tomorrow',
-      subtitle: 'Sabzi Mandi — check stock list',
-      time: '6:00 PM',
-      icon: Icons.shopping_cart_outlined,
-      iconColor: const Color(0xFF22C55E),
-      iconBackgroundColor: const Color(0xFFDCFCE7),
-    ),
-  ];
+  final Set<String> _completedReminderIds = {};
 
   // --- Getters ---
   List<Customer> get customers => List.unmodifiable(_customers);
   List<Event> get events => List.unmodifiable(_events);
-  List<Reminder> get reminders => _reminders.where((r) => !r.isCompleted).toList();
+
+  List<PendingPayment> get pendingPayments {
+    final List<PendingPayment> list = [];
+
+    // Customer subscriptions pending
+    for (final customer in _customers) {
+      if (customer.status == StatusType.active && customer.balancePending > 0) {
+        list.add(
+          PendingPayment(
+            id: 'cust_${customer.id}',
+            name: customer.name,
+            type: '${customer.subscriptionType} Subscription',
+            amount: customer.balancePending,
+            date: customer.joiningDate,
+            phone: customer.phone,
+            isEvent: false,
+          ),
+        );
+      }
+    }
+
+    // Event balance pending
+    for (final event in _events) {
+      if (event.status != StatusType.cancelled && event.status != StatusType.completed && event.balancePending > 0) {
+        list.add(
+          PendingPayment(
+            id: 'evt_${event.id}',
+            name: event.eventName,
+            type: '${event.eventType} Event',
+            amount: event.balancePending,
+            date: event.eventDate,
+            phone: event.mobileNumber,
+            isEvent: true,
+          ),
+        );
+      }
+    }
+
+    list.sort((a, b) => b.amount.compareTo(a.amount));
+    return list;
+  }
+  
+  List<Reminder> get reminders {
+    final List<Reminder> dynamicReminders = [];
+
+    // 1. Pending Customer Payments
+    for (final customer in _customers) {
+      if (customer.status == StatusType.active && customer.balancePending > 0) {
+        final id = 'cust_pay_${customer.id}';
+        dynamicReminders.add(
+          Reminder(
+            id: id,
+            title: 'Collect payment from ${customer.name}',
+            subtitle: 'Tiffin subscription — ₹${customer.balancePending.toStringAsFixed(0)} due',
+            time: 'Due now',
+            icon: Icons.payments_outlined,
+            iconColor: const Color(0xFFF59E0B),
+            iconBackgroundColor: const Color(0xFFFEF3C7),
+          ),
+        );
+      }
+    }
+
+    // 2. Event Preparation (for events in next 3 days)
+    for (final event in _events) {
+      if (event.status != StatusType.cancelled && event.status != StatusType.completed) {
+        final days = event.daysRemaining;
+        if (days >= 0 && days <= 3) {
+          final id = 'evt_prep_${event.id}';
+          final timeStr = days == 0 ? 'Today' : days == 1 ? 'Tomorrow' : 'In $days days';
+          dynamicReminders.add(
+            Reminder(
+              id: id,
+              title: 'Prepare for ${event.eventName}',
+              subtitle: 'Confirm menu & logistics for ${event.guestCount} guests',
+              time: timeStr,
+              icon: Icons.restaurant_menu_rounded,
+              iconColor: const Color(0xFFEF4444),
+              iconBackgroundColor: const Color(0xFFFEE2E2),
+            ),
+          );
+        }
+      }
+    }
+
+    // 3. Pending Event Payments
+    for (final event in _events) {
+      if (event.status != StatusType.cancelled && event.status != StatusType.completed && event.balancePending > 0) {
+        final id = 'evt_pay_${event.id}';
+        dynamicReminders.add(
+          Reminder(
+            id: id,
+            title: 'Collect payment from ${event.clientName}',
+            subtitle: 'Event: ${event.eventName} — ₹${event.balancePending.toStringAsFixed(0)} pending',
+            time: 'Due',
+            icon: Icons.payments_outlined,
+            iconColor: const Color(0xFFF59E0B),
+            iconBackgroundColor: const Color(0xFFFEF3C7),
+          ),
+        );
+      }
+    }
+
+    // 4. Stock / Purchase list based on active tiffins count
+    final count = lunchTiffinCount;
+    if (count > 0) {
+      final id = 'stock_purchase';
+      dynamicReminders.add(
+        Reminder(
+          id: id,
+          title: 'Purchase stock for tomorrow',
+          subtitle: 'Vegetables & grocery for $count active tiffins',
+          time: '6:00 PM',
+          icon: Icons.shopping_cart_outlined,
+          iconColor: const Color(0xFF22C55E),
+          iconBackgroundColor: const Color(0xFFDCFCE7),
+        ),
+      );
+    }
+
+    return dynamicReminders.where((r) => !_completedReminderIds.contains(r.id)).toList();
+  }
 
   List<AppNotification> get notifications => List.unmodifiable(_notifications);
 
@@ -214,8 +330,39 @@ class AppState extends ChangeNotifier {
         .length;
   }
 
+  // --- Trends (New in last 7 days) ---
+  int get recentLunchTrend {
+    final sevenDaysAgo = DateTime.now().subtract(const Duration(days: 7));
+    return _customers.where((c) =>
+        c.status == StatusType.active &&
+        c.joiningDate.isAfter(sevenDaysAgo) &&
+        (c.subscriptionType == 'Lunch Only' || c.subscriptionType == 'Full Day Tiffin')
+    ).length;
+  }
+
+  int get recentDinnerTrend {
+    final sevenDaysAgo = DateTime.now().subtract(const Duration(days: 7));
+    return _customers.where((c) =>
+        c.status == StatusType.active &&
+        c.joiningDate.isAfter(sevenDaysAgo) &&
+        (c.subscriptionType == 'Dinner Only' || c.subscriptionType == 'Full Day Tiffin')
+    ).length;
+  }
+
+  int get recentTotalTrend {
+    final sevenDaysAgo = DateTime.now().subtract(const Duration(days: 7));
+    return _customers.where((c) =>
+        c.status == StatusType.active &&
+        c.joiningDate.isAfter(sevenDaysAgo)
+    ).length;
+  }
+
   int get totalActiveTiffins {
     return _customers.where((c) => c.status == StatusType.active).length;
+  }
+
+  int get pausedTiffinCount {
+    return _customers.where((c) => c.status == StatusType.paused).length;
   }
 
   // --- Outstanding Payments ---
@@ -285,33 +432,57 @@ class AppState extends ChangeNotifier {
     _customerRepo.updateCustomer(customer.copyWith(balancePending: 0.0));
   }
 
-  void addEvent(Event event) {
-    _eventRepo.addEvent(event);
+  Future<void> addEvent(Event event) async {
+    String? deviceEventId;
+    if (event.status != StatusType.cancelled) {
+      deviceEventId = await CalendarSyncService.syncEventToDevice(event);
+    }
+    final finalEvent = event.copyWith(deviceCalendarEventId: deviceEventId);
+    _eventRepo.addEvent(finalEvent);
     _notificationRepo.addNotification(AppNotification(
       id: 'n_${DateTime.now().millisecondsSinceEpoch}',
       type: NotificationType.eventCreated,
       title: 'New Event Scheduled',
-      description: '${event.eventName} was added to the calendar.',
+      description: '${finalEvent.eventName} was added to the calendar.',
       timestamp: DateTime.now(),
-      relatedId: event.id,
+      relatedId: finalEvent.id,
     ));
   }
 
-  void updateEvent(Event updatedEvent) {
-    _eventRepo.updateEvent(updatedEvent);
+  Future<void> updateEvent(Event updatedEvent) async {
+    String? deviceEventId = updatedEvent.deviceCalendarEventId;
+    if (updatedEvent.status == StatusType.cancelled) {
+      await CalendarSyncService.deleteEventBySearch(updatedEvent);
+      deviceEventId = null;
+    } else {
+      deviceEventId = await CalendarSyncService.syncEventToDevice(updatedEvent);
+    }
+    final finalEvent = updatedEvent.copyWith(deviceCalendarEventId: deviceEventId);
+    _eventRepo.updateEvent(finalEvent);
     _notificationRepo.addNotification(AppNotification(
       id: 'n_${DateTime.now().millisecondsSinceEpoch}',
       type: NotificationType.eventEdited,
       title: 'Event Updated',
-      description: '${updatedEvent.eventName} details were updated.',
+      description: '${finalEvent.eventName} details were updated.',
       timestamp: DateTime.now(),
-      relatedId: updatedEvent.id,
+      relatedId: finalEvent.id,
     ));
   }
 
-  void updateEventStatus(String id, StatusType newStatus) {
+  Future<void> updateEventStatus(String id, StatusType newStatus) async {
     final event = _events.firstWhere((e) => e.id == id);
-    _eventRepo.updateEvent(event.copyWith(status: newStatus));
+    final updatedEvent = event.copyWith(status: newStatus);
+    
+    String? deviceEventId = updatedEvent.deviceCalendarEventId;
+    if (newStatus == StatusType.cancelled) {
+      await CalendarSyncService.deleteEventBySearch(updatedEvent);
+      deviceEventId = null;
+    } else {
+      deviceEventId = await CalendarSyncService.syncEventToDevice(updatedEvent);
+    }
+    
+    final finalEvent = updatedEvent.copyWith(deviceCalendarEventId: deviceEventId);
+    _eventRepo.updateEvent(finalEvent);
     _notificationRepo.addNotification(AppNotification(
       id: 'n_${DateTime.now().millisecondsSinceEpoch}',
       type: NotificationType.eventEdited,
@@ -333,7 +504,15 @@ class AppState extends ChangeNotifier {
     _invoiceRepo.addInvoice(invoice);
   }
 
-  void deleteEvent(String id) {
+  Future<void> deleteEvent(String id) async {
+    final event = _events.firstWhere((e) => e.id == id, orElse: () => Event(
+      id: '', eventName: '', eventDate: DateTime.now(), endTime: DateTime.now(),
+      guestCount: 0, venue: '', eventType: '', status: StatusType.pending,
+      budget: 0, advancePaid: 0,
+    ));
+    if (event.id.isNotEmpty) {
+      await CalendarSyncService.deleteEventBySearch(event);
+    }
     _eventRepo.deleteEvent(id);
   }
 
@@ -393,11 +572,12 @@ class AppState extends ChangeNotifier {
   }
 
   void toggleReminder(String id) {
-    final index = _reminders.indexWhere((r) => r.id == id);
-    if (index != -1) {
-      _reminders[index] = _reminders[index].copyWith(isCompleted: true);
-      notifyListeners();
+    if (_completedReminderIds.contains(id)) {
+      _completedReminderIds.remove(id);
+    } else {
+      _completedReminderIds.add(id);
     }
+    notifyListeners();
   }
 
   List<Event> getEventsForDate(DateTime date) {
