@@ -259,8 +259,6 @@ class DashboardScreen extends StatelessWidget {
 
         SectionHeader(
           title: "Today's Tiffins",
-          actionLabel: 'Details',
-          onAction: () {},
         ),
         AppSpacing.vXs,
 
