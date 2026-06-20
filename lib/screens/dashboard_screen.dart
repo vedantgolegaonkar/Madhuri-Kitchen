@@ -320,7 +320,7 @@ class DashboardScreen extends StatelessWidget {
 
   Widget _buildUpcomingEvents(BuildContext context, AppState appState) {
     final upcoming = appState.events
-        .where((e) => e.status != StatusType.cancelled && e.daysRemaining >= 0)
+        .where((e) => e.status == StatusType.active && e.daysRemaining >= 0)
         .toList()
       ..sort((a, b) => a.eventDate.compareTo(b.eventDate));
 
