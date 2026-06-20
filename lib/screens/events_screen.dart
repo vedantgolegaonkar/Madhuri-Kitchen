@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../core/theme/theme.dart';
-import '../core/state/app_state.dart';
 import '../core/state/app_state_provider.dart';
 import '../widgets/widgets.dart';
 import '../widgets/add_event_sheet.dart';

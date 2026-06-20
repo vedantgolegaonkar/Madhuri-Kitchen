@@ -124,13 +124,14 @@ class _QuotationGeneratorScreenState extends State<QuotationGeneratorScreen> {
       status: InvoiceStatus.unpaid,
     );
 
+    final appState = AppStateProvider.of(context);
     try {
       final bytes = await PdfGenerator.generateQuotationPdf(
         event: event,
         quotation: quotation,
-        businessName: "Madhuri's Kitchen",
-        businessAddress: "Pune, Maharashtra",
-        businessPhone: "+91 9876543210",
+        businessName: appState.profileBusinessName,
+        businessAddress: appState.profileAddress,
+        businessPhone: appState.profilePhone,
       );
 
       // Save to database
@@ -363,7 +364,7 @@ class _QuotationGeneratorScreenState extends State<QuotationGeneratorScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('QUOTATION', style: AppTypography.overline.copyWith(color: AppColors.secondary, fontSize: 12)),
-                      Text('Madhuri\'s Kitchen', style: AppTypography.h3.copyWith(color: AppColors.primary)),
+                      Text(AppStateProvider.of(context).profileBusinessName, style: AppTypography.h3.copyWith(color: AppColors.primary)),
                     ],
                   ),
                   Container(

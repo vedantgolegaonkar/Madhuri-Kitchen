@@ -1,5 +1,8 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'dart:async';
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../widgets/status_chip.dart';
 import '../../models/customer.dart';
 import '../../models/event.dart';
@@ -8,6 +11,7 @@ import '../../data/repositories/customer_repository.dart';
 import '../../data/repositories/event_repository.dart';
 import '../../data/repositories/notification_repository.dart';
 import '../../data/repositories/invoice_repository.dart';
+import '../../data/repositories/profile_repository.dart';
 
 import '../../models/app_notification.dart';
 import '../../models/quotation.dart';
@@ -110,6 +114,92 @@ class Reminder {
 
 /// Centralized state container for the application.
 class AppState extends ChangeNotifier {
+  // --- Profile Fields ---
+  String _profileName = "Madhuri Kulkarni";
+  String _profileBusinessName = "Madhuri's Kitchen";
+  String _profileEmail = "madhuri@kitchen.com";
+  String _profilePhone = "+91 98765 43210";
+  String _profileAddress = "123, Food Street, Pune, Maharashtra";
+  String? _profileImagePath;
+  String? _profileBase64Image;
+
+  String get profileName => _profileName;
+  String get profileBusinessName => _profileBusinessName;
+  String get profileEmail => _profileEmail;
+  String get profilePhone => _profilePhone;
+  String get profileAddress => _profileAddress;
+  String? get profileImagePath => _profileImagePath;
+  String? get profileBase64Image => _profileBase64Image;
+
+  Future<void> _loadProfileData() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _profileName = prefs.getString('profile_name') ?? "Madhuri Kulkarni";
+      _profileBusinessName = prefs.getString('profile_business_name') ?? "Madhuri's Kitchen";
+      _profileEmail = prefs.getString('profile_email') ?? "madhuri@kitchen.com";
+      _profilePhone = prefs.getString('profile_phone') ?? "+91 98765 43210";
+      _profileAddress = prefs.getString('profile_address') ?? "123, Food Street, Pune, Maharashtra";
+      _profileImagePath = prefs.getString('profile_image_path');
+      _profileBase64Image = prefs.getString('profile_image_base64');
+      notifyListeners();
+    } catch (e) {
+      debugPrint("Error loading profile: $e");
+    }
+  }
+
+  Future<void> updateProfile({
+    required String name,
+    required String businessName,
+    required String email,
+    required String phone,
+    required String address,
+  }) async {
+    _profileName = name;
+    _profileBusinessName = businessName;
+    _profileEmail = email;
+    _profilePhone = phone;
+    _profileAddress = address;
+    notifyListeners();
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('profile_name', name);
+      await prefs.setString('profile_business_name', businessName);
+      await prefs.setString('profile_email', email);
+      await prefs.setString('profile_phone', phone);
+      await prefs.setString('profile_address', address);
+
+      await _profileRepo.updateProfile({
+        'name': name,
+        'businessName': businessName,
+        'email': email,
+        'phone': phone,
+        'address': address,
+      });
+    } catch (e) {
+      debugPrint("Error saving profile: $e");
+    }
+  }
+
+  Future<void> updateProfileImage(String path) async {
+    _profileImagePath = path;
+    notifyListeners();
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('profile_image_path', path);
+
+      final bytes = await File(path).readAsBytes();
+      final base64Image = base64Encode(bytes);
+      _profileBase64Image = base64Image;
+      await prefs.setString('profile_image_base64', base64Image);
+      await _profileRepo.updateProfile({'imageBase64': base64Image});
+      notifyListeners();
+    } catch (e) {
+      debugPrint("Error saving profile image path: $e");
+    }
+  }
+
   // --- Notifications Database ---
   List<AppNotification> _notifications = [];
 
@@ -127,13 +217,16 @@ class AppState extends ChangeNotifier {
   final EventRepository _eventRepo = EventRepository();
   final NotificationRepository _notificationRepo = NotificationRepository();
   final InvoiceRepository _invoiceRepo = InvoiceRepository();
+  final ProfileRepository _profileRepo = ProfileRepository();
   
   StreamSubscription? _customerSub;
   StreamSubscription? _eventSub;
   StreamSubscription? _notificationSub;
   StreamSubscription? _invoiceSub;
+  StreamSubscription? _profileSub;
 
   AppState() {
+    _loadProfileData();
     _customerSub = _customerRepo.getCustomers().listen((data) {
       _customers = data;
       notifyListeners();
@@ -150,6 +243,17 @@ class AppState extends ChangeNotifier {
       _invoices = data;
       notifyListeners();
     });
+    _profileSub = _profileRepo.getProfileStream().listen((data) {
+      if (data != null) {
+        _profileName = data['name'] ?? _profileName;
+        _profileBusinessName = data['businessName'] ?? _profileBusinessName;
+        _profileEmail = data['email'] ?? _profileEmail;
+        _profilePhone = data['phone'] ?? _profilePhone;
+        _profileAddress = data['address'] ?? _profileAddress;
+        _profileBase64Image = data['imageBase64'] ?? _profileBase64Image;
+        notifyListeners();
+      }
+    });
   }
 
   @override
@@ -158,6 +262,7 @@ class AppState extends ChangeNotifier {
     _eventSub?.cancel();
     _notificationSub?.cancel();
     _invoiceSub?.cancel();
+    _profileSub?.cancel();
     super.dispose();
   }
 

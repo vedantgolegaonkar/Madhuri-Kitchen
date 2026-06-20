@@ -1,5 +1,7 @@
+import 'dart:convert';
 import '../utils/toast_helper.dart';
 import 'package:flutter/material.dart';
+import 'profile_screen.dart';
 import 'package:intl/intl.dart';
 import '../core/theme/theme.dart';
 import '../core/state/app_state_provider.dart';
@@ -11,8 +13,18 @@ import 'quotation_generator_screen.dart';
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
 
+  String _getInitials(String name) {
+    if (name.isEmpty) return 'MK';
+    final parts = name.trim().split(' ');
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+    return parts[0][0].toUpperCase();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final appState = AppStateProvider.of(context);
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -24,8 +36,15 @@ class MoreScreen extends StatelessWidget {
           // ─── Profile Header ─────────────────────────────────────
           Padding(
             padding: AppSpacing.pagePadding,
-            child: Container(
-              padding: AppSpacing.cardPadding,
+            child: GestureDetector(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const ProfileScreen()),
+                );
+              },
+              child: Container(
+                padding: AppSpacing.cardPadding,
               decoration: BoxDecoration(
                 color: AppColors.card,
                 borderRadius: AppSpacing.borderRadiusMd,
@@ -38,29 +57,39 @@ class MoreScreen extends StatelessWidget {
                     width: 52,
                     height: 52,
                     decoration: BoxDecoration(
-                      color: AppColors.secondarySurface,
+                      color: appState.profileBase64Image != null && appState.profileBase64Image!.isNotEmpty
+                          ? null
+                          : AppColors.secondarySurface,
                       borderRadius: AppSpacing.borderRadiusSm,
+                      image: appState.profileBase64Image != null && appState.profileBase64Image!.isNotEmpty
+                          ? DecorationImage(
+                              image: MemoryImage(base64Decode(appState.profileBase64Image!)),
+                              fit: BoxFit.cover,
+                            )
+                          : null,
                     ),
-                    child: const Center(
-                      child: Text(
-                        'MK',
-                        style: TextStyle(
-                          color: AppColors.secondary,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 18,
-                        ),
-                      ),
-                    ),
+                    child: appState.profileBase64Image != null && appState.profileBase64Image!.isNotEmpty
+                        ? null
+                        : Center(
+                            child: Text(
+                              _getInitials(appState.profileName),
+                              style: const TextStyle(
+                                color: AppColors.secondary,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 18,
+                              ),
+                            ),
+                          ),
                   ),
                   AppSpacing.hMd,
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text("Madhuri's Kitchen", style: AppTypography.title),
+                        Text(appState.profileBusinessName, style: AppTypography.title),
                         const SizedBox(height: 2),
                         Text(
-                          'madhuri@kitchen.com',
+                          appState.profileEmail,
                           style: AppTypography.caption,
                         ),
                       ],
@@ -74,6 +103,7 @@ class MoreScreen extends StatelessWidget {
               ),
             ),
           ),
+          ),
           AppSpacing.vXl,
 
           // ─── Menu Items ─────────────────────────────────────────
@@ -83,20 +113,6 @@ class MoreScreen extends StatelessWidget {
             label: 'Orders & Invoices',
             onTap: () => _showSheet(context, const _InvoicesSheet()),
           ),
-          /*
-          _buildMenuItem(
-            context: context,
-            icon: Icons.restaurant_menu_rounded,
-            label: 'Menu Management',
-            onTap: () => _showSheet(context, const _MenuManagementSheet()),
-          ),
-          _buildMenuItem(
-            context: context,
-            icon: Icons.delivery_dining_rounded,
-            label: 'Delivery Routes',
-            onTap: () => _showSheet(context, const _DeliveryRoutesSheet()),
-          ),
-          */
           const Divider(height: 32, indent: 16, endIndent: 16),
           _buildMenuItem(
             context: context,
@@ -287,159 +303,6 @@ class _InvoicesSheet extends StatelessWidget {
 
 
 
-class _MenuManagementSheet extends StatelessWidget {
-  const _MenuManagementSheet();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: const BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(AppSpacing.radiusLg),
-          topRight: Radius.circular(AppSpacing.radiusLg),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Weekly Tiffin Menu', style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
-              IconButton(
-                icon: const Icon(Icons.close_rounded),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ],
-          ),
-          const Divider(height: 16),
-          SizedBox(
-            height: 300,
-            child: ListView(
-              physics: const BouncingScrollPhysics(),
-              children: [
-                _buildMenuRow('Mon', 'Lunch: Dal Tadka, Jeera Rice, Roti\nDinner: Mix Vegetable Kurma, Paratha'),
-                _buildMenuRow('Tue', 'Lunch: Paneer Butter Masala, Roti, Salad\nDinner: Aloo Gobhi Dry, Phulka, Dal Fry'),
-                _buildMenuRow('Wed', 'Lunch: Choole Masala, Bhatura/Roti, Rice\nDinner: Bhindi Masala, Roti, Moong Dal'),
-                _buildMenuRow('Thu', 'Lunch: Rajma Chawal, Roti, Raita\nDinner: Lauki Kofta Curry, Phulka, Rice'),
-                _buildMenuRow('Fri', 'Lunch: Veg Biryani, Mirchi ka Salan, Roti\nDinner: Paneer Bhurji, Roti, Dal Tadka'),
-                _buildMenuRow('Sat', 'Lunch: Kadhi Pakora, Steamed Rice, Roti\nDinner: Baingan Bharta, Chapati, Khichdi'),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          PrimaryButton(
-            label: 'Edit Menu Schedule',
-            onPressed: () {
-              Navigator.of(context).pop();
-            },
-          ),
-          const SizedBox(height: 12),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMenuRow(String day, String description) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 44,
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            decoration: BoxDecoration(color: AppColors.secondaryBg, borderRadius: AppSpacing.borderRadiusSm),
-            child: Text(day, textAlign: TextAlign.center, style: AppTypography.caption.copyWith(color: AppColors.secondary, fontWeight: FontWeight.bold)),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(description, style: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary)),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DeliveryRoutesSheet extends StatelessWidget {
-  const _DeliveryRoutesSheet();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: const BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(AppSpacing.radiusLg),
-          topRight: Radius.circular(AppSpacing.radiusLg),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Tiffin Delivery Routes', style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
-              IconButton(
-                icon: const Icon(Icons.close_rounded),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ],
-          ),
-          const Divider(height: 16),
-          _buildRouteRow('Route A: Downtown Area', 'Rider: Sanjay Dutt', '48 Customers', '10:30 AM - 12:30 PM'),
-          _buildRouteRow('Route B: Tech Park Colony', 'Rider: Anil Kumar', '62 Customers', '11:00 AM - 1:00 PM'),
-          _buildRouteRow('Route C: West-End Apartments', 'Rider: Rohit Sharma', '38 Customers', '10:45 AM - 12:45 PM'),
-          const SizedBox(height: 24),
-          PrimaryButton(
-            label: 'Optimize Routes (GPS)',
-            onPressed: () {
-              Navigator.of(context).pop();
-            },
-          ),
-          const SizedBox(height: 12),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRouteRow(String route, String rider, String customerCount, String time) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(color: AppColors.secondarySurface, borderRadius: AppSpacing.borderRadiusSm),
-            child: const Icon(Icons.route_rounded, color: AppColors.secondary, size: 20),
-          ),
-          AppSpacing.hMd,
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(route, style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.bold)),
-                Text('$rider · $time', style: AppTypography.caption.copyWith(color: AppColors.textTertiary)),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(color: AppColors.surface, borderRadius: AppSpacing.borderRadiusSm, border: Border.all(color: AppColors.border)),
-            child: Text(customerCount, style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 class _SettingsSheet extends StatefulWidget {
   const _SettingsSheet();

@@ -38,7 +38,7 @@ class ReportExporter {
                     pw.Column(
                       crossAxisAlignment: pw.CrossAxisAlignment.start,
                       children: [
-                        pw.Text("Madhuri's Kitchen", style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold, color: PdfColors.orange800)),
+                        pw.Text(appState.profileBusinessName, style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold, color: PdfColors.orange800)),
                         pw.Text("Financial Performance Report", style: pw.TextStyle(fontSize: 14, color: PdfColors.grey700)),
                         pw.Text("Period: $selectedRange ($dateStr)", style: pw.TextStyle(fontSize: 10, color: PdfColors.grey600)),
                       ],
@@ -198,7 +198,7 @@ class ReportExporter {
       final buffer = StringBuffer();
       
       // Document Metadata
-      buffer.writeln("Madhuri's Kitchen - Financial Performance Report");
+      buffer.writeln("${appState.profileBusinessName} - Financial Performance Report");
       buffer.writeln("Report Range, $selectedRange");
       buffer.writeln("Start Date, ${DateFormat('yyyy-MM-dd').format(startDate)}");
       buffer.writeln("End Date, ${DateFormat('yyyy-MM-dd').format(endDate)}");
@@ -247,7 +247,7 @@ class ReportExporter {
 
       // Share sheet allows opening in Excel directly
       final xFile = XFile(filename);
-      await Share.shareXFiles([xFile], text: 'Madhuri\'s Kitchen Financial Report');
+      await Share.shareXFiles([xFile], text: '${appState.profileBusinessName} Financial Report');
     } catch (e) {
       if (context.mounted) {
         ToastHelper.showInfo(context, "Error exporting Excel/CSV: $e");

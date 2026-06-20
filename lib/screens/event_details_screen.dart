@@ -44,12 +44,13 @@ class EventDetailsScreen extends StatelessWidget {
         status: InvoiceStatus.unpaid,
       );
 
+      final appState = AppStateProvider.of(context);
       final bytes = await PdfGenerator.generateQuotationPdf(
         event: currentEvent,
         quotation: quotation,
-        businessName: "Madhuri's Kitchen",
-        businessAddress: "Pune, Maharashtra",
-        businessPhone: "+91 9876543210",
+        businessName: appState.profileBusinessName,
+        businessAddress: appState.profileAddress,
+        businessPhone: appState.profilePhone,
       );
 
       if (context.mounted) {

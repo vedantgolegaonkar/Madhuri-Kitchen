@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../core/theme/theme.dart';
@@ -95,7 +96,17 @@ class DashboardScreen extends StatelessWidget {
   // ─── HEADER ────────────────────────────────────────────────────────
   // ═══════════════════════════════════════════════════════════════════
 
+  String _getInitials(String name) {
+    if (name.isEmpty) return 'MK';
+    final parts = name.trim().split(' ');
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+    return parts[0][0].toUpperCase();
+  }
+
   Widget _buildHeader(BuildContext context) {
+    final appState = AppStateProvider.of(context);
     return Container(
       color: AppColors.card,
       padding: const EdgeInsets.fromLTRB(
@@ -108,24 +119,34 @@ class DashboardScreen extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [AppColors.secondary, AppColors.secondaryDark],
-              ),
+              gradient: appState.profileBase64Image != null && appState.profileBase64Image!.isNotEmpty
+                  ? null
+                  : const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [AppColors.secondary, AppColors.secondaryDark],
+                    ),
               borderRadius: AppSpacing.borderRadiusSm,
               boxShadow: AppShadows.primaryGlow,
+              image: appState.profileBase64Image != null && appState.profileBase64Image!.isNotEmpty
+                  ? DecorationImage(
+                      image: MemoryImage(base64Decode(appState.profileBase64Image!)),
+                      fit: BoxFit.cover,
+                    )
+                  : null,
             ),
-            child: Center(
-              child: Text(
-                'MK',
-                style: AppTypography.label.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
-                ),
-              ),
-            ),
+            child: appState.profileBase64Image != null && appState.profileBase64Image!.isNotEmpty
+                ? null
+                : Center(
+                    child: Text(
+                      _getInitials(appState.profileName),
+                      style: AppTypography.label.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
+                    ),
+                  ),
           ),
           AppSpacing.hSm,
 
@@ -143,7 +164,7 @@ class DashboardScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 1),
                 Text(
-                  'Madhuri Kulkarni',
+                  appState.profileName,
                   style: AppTypography.title.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -1027,157 +1048,4 @@ class _QuotationSheetState extends State<_QuotationSheet> {
   }
 }
 
-/// A premium business reports bottom sheet.
-class _ReportsSheet extends StatelessWidget {
-  const _ReportsSheet();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: const BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(AppSpacing.radiusLg),
-          topRight: Radius.circular(AppSpacing.radiusLg),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Monthly Reports', style: AppTypography.h3.copyWith(fontWeight: FontWeight.w700)),
-              IconButton(
-                icon: const Icon(Icons.close_rounded, color: AppColors.textTertiary),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ],
-          ),
-          const Divider(height: 16),
-          AppSpacing.vSm,
-          // Row of mini metrics
-          Row(
-            children: [
-              Expanded(
-                child: _buildMetricTile('Gross Revenue', '₹2,35,400', '+18%', true),
-              ),
-              AppSpacing.hSm,
-              Expanded(
-                child: _buildMetricTile('Net Profit', '₹1,42,800', '+12%', true),
-              ),
-            ],
-          ),
-          AppSpacing.vSm,
-          Text('Revenue Share by Category', style: AppTypography.label),
-          const SizedBox(height: 10),
-          // Simple visual bar charts
-          _buildShareRow('Tiffin Subscriptions', 0.65, AppColors.secondary, '65%'),
-          const SizedBox(height: 8),
-          _buildShareRow('Event Catering', 0.35, AppColors.success, '35%'),
-          const Divider(height: 32),
-          Text('Recent Transactions', style: AppTypography.label),
-          const SizedBox(height: 10),
-          _buildTxTile('Sharma Wedding (Advance)', '₹75,000', '10 Jun', AppColors.successDark),
-          _buildTxTile('Vegetable Mandi (Exp)', '-₹4,200', '09 Jun', AppColors.danger),
-          _buildTxTile('Rajesh Mehta (Tiffin Fee)', '₹4,500', '08 Jun', AppColors.successDark),
-          AppSpacing.vLg,
-          SecondaryButton(
-            label: 'Export Detailed CSV Report',
-            onPressed: () {
-              Navigator.of(context).pop();
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('CSV Report exported to Downloads folder.'),
-                  backgroundColor: AppColors.secondary,
-                ),
-              );
-            },
-          ),
-          AppSpacing.vSm,
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMetricTile(String label, String value, String change, bool isPositive) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.sm),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppSpacing.borderRadiusSm,
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: AppTypography.caption.copyWith(color: AppColors.textTertiary, fontSize: 11)),
-          const SizedBox(height: 4),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(value, style: AppTypography.title.copyWith(fontWeight: FontWeight.w700, fontSize: 16)),
-              Text(
-                change,
-                style: AppTypography.caption.copyWith(
-                  color: isPositive ? AppColors.successDark : AppColors.danger,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 11,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildShareRow(String label, double fill, Color color, String pct) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(label, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
-            Text(pct, style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
-          ],
-        ),
-        const SizedBox(height: 4),
-        ClipRRect(
-          borderRadius: AppSpacing.borderRadiusFull,
-          child: LinearProgressIndicator(
-            value: fill,
-            backgroundColor: AppColors.border,
-            valueColor: AlwaysStoppedAnimation<Color>(color),
-            minHeight: 8,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildTxTile(String desc, String amount, String date, Color amountColor) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(desc, style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w500)),
-                Text(date, style: AppTypography.caption.copyWith(color: AppColors.textTertiary, fontSize: 11)),
-              ],
-            ),
-          ),
-          Text(amount, style: AppTypography.bodyMedium.copyWith(color: amountColor, fontWeight: FontWeight.bold)),
-        ],
-      ),
-    );
-  }
-}
 
