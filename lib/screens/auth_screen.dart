@@ -221,6 +221,30 @@ class _AuthScreenState extends State<AuthScreen> {
                   style: AppTypography.label.copyWith(color: AppColors.primary),
                 ),
               ),
+              const SizedBox(height: 32),
+              
+              // Powered By Text
+              RichText(
+                textAlign: TextAlign.center,
+                text: TextSpan(
+                  text: 'Powered by\n',
+                  style: AppTypography.caption.copyWith(
+                    color: AppColors.textTertiary,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 12,
+                  ),
+                  children: const [
+                    TextSpan(
+                      text: 'Herambh Software Technologies and Solutions',
+                      style: TextStyle(
+                        color: Color(0xFF4BE277),
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
             ],
           ),
         ),

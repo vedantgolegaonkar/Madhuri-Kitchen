@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
@@ -201,13 +202,28 @@ class AppState extends ChangeNotifier {
 
   Future<bool> loginUser({required String emailOrPhone, required String pin}) async {
     try {
+      debugPrint("LOGIN ATTEMPT for: $emailOrPhone");
+      
+      // DEBUG: Fetch ALL users to see what's actually in the database!
+      try {
+        final allDocs = await FirebaseFirestore.instance.collection('users').get();
+        debugPrint("DEBUG: Total users in collection: ${allDocs.docs.length}");
+        for (var doc in allDocs.docs) {
+          debugPrint("DEBUG DOC ${doc.id}: ${doc.data()}");
+        }
+      } catch (e) {
+        debugPrint("DEBUG ERROR fetching all users: $e");
+      }
+
       final user = await _authRepo.getUser(emailOrPhone);
       if (user == null) {
+        debugPrint("LOGIN FAILED: User not found in Firestore.");
         return false;
       }
 
       final pinHash = _hashPin(pin);
       if (user['pinHash'] == pinHash) {
+        debugPrint("LOGIN SUCCESS");
         _currentUserId = user['id'];
         _currentUserEmailOrPhone = emailOrPhone;
         _isAuthenticated = true;
@@ -220,9 +236,10 @@ class AppState extends ChangeNotifier {
         await prefs.setBool('auth_is_authenticated', true);
         return true;
       }
+      debugPrint("LOGIN FAILED: PIN mismatch. Expected ${user['pinHash']}, got $pinHash");
       return false;
     } catch (e) {
-      debugPrint("Error logging in: $e");
+      debugPrint("LOGIN ERROR: $e");
       return false;
     }
   }

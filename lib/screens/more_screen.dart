@@ -10,6 +10,7 @@ import '../core/state/app_state_provider.dart';
 import '../models/quotation.dart';
 import '../widgets/widgets.dart';
 import 'quotation_generator_screen.dart';
+import 'terms_conditions_screen.dart';
 
 /// More tab screen — settings, profile, and administrative features.
 class MoreScreen extends StatelessWidget {
@@ -128,6 +129,17 @@ class MoreScreen extends StatelessWidget {
             label: 'Help & Support',
             onTap: () => _showSheet(context, const _HelpSheet()),
           ),
+          _buildMenuItem(
+            context: context,
+            icon: Icons.gavel_rounded,
+            label: 'Terms & Conditions',
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const TermsConditionsScreen()),
+              );
+            },
+          ),
           const Divider(height: 32, indent: 16, endIndent: 16),
           _buildMenuItem(
             context: context,
@@ -157,6 +169,30 @@ class MoreScreen extends StatelessWidget {
               );
             },
           ),
+          
+          const SizedBox(height: 32),
+          // Powered By Text
+          RichText(
+            textAlign: TextAlign.center,
+            text: TextSpan(
+              text: 'Powered by\n',
+              style: AppTypography.caption.copyWith(
+                color: AppColors.textTertiary,
+                fontWeight: FontWeight.w500,
+                fontSize: 12,
+              ),
+              children: const [
+                TextSpan(
+                  text: 'Herambh Software Technologies and Solutions',
+                  style: TextStyle(
+                    color: Color(0xFF4BE277),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
         ],
       ),
     );

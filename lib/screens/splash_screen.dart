@@ -132,6 +132,43 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
               },
             ),
           ),
+
+          // Powered By Text
+          Positioned(
+            bottom: 32,
+            left: 0,
+            right: 0,
+            child: AnimatedBuilder(
+              animation: _logoController,
+              builder: (context, child) {
+                return Opacity(
+                  opacity: _logoOpacity.value,
+                  child: Center(
+                    child: RichText(
+                      textAlign: TextAlign.center,
+                      text: TextSpan(
+                        text: 'Powered by\n',
+                        style: AppTypography.caption.copyWith(
+                          color: AppColors.textTertiary,
+                          fontWeight: FontWeight.w500,
+                          fontSize: 12,
+                        ),
+                        children: const [
+                          TextSpan(
+                            text: 'Herambh Software Technologies and Solutions',
+                            style: TextStyle(
+                              color: Color(0xFF4BE277),
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
         ],
       ),
     );

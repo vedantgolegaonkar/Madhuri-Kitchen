@@ -5,17 +5,19 @@ class AuthRepository {
   final String _collection = 'users';
 
   Future<Map<String, dynamic>?> getUser(String emailOrPhone) async {
-    final querySnapshot = await _firestore
-        .collection(_collection)
-        .where('emailOrPhone', isEqualTo: emailOrPhone.trim().toLowerCase())
-        .limit(1)
-        .get();
-
-    if (querySnapshot.docs.isNotEmpty) {
-      final doc = querySnapshot.docs.first;
-      final data = doc.data();
-      data['id'] = doc.id;
-      return data;
+    try {
+      final querySnapshot = await _firestore.collection(_collection).get();
+      final target = emailOrPhone.trim().toLowerCase();
+      
+      for (var doc in querySnapshot.docs) {
+        final data = doc.data();
+        if (data != null && data['emailOrPhone'] == target) {
+          data['id'] = doc.id;
+          return data;
+        }
+      }
+    } catch (e) {
+      print("Error fetching user: $e");
     }
     return null;
   }
