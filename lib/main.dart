@@ -13,25 +13,6 @@ import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'services/local_notification_service.dart';
 
-Future<void> clearFirestoreDatabase() async {
-  debugPrint("==== STARTING FIRESTORE WIPE ====");
-  final firestore = FirebaseFirestore.instance;
-  final collections = ['users', 'customers', 'events', 'invoices', 'notifications', 'profiles', 'quotations'];
-  
-  for (final collectionPath in collections) {
-    try {
-      final snapshot = await firestore.collection(collectionPath).get();
-      for (final doc in snapshot.docs) {
-        await doc.reference.delete();
-      }
-      debugPrint("Cleared collection: $collectionPath");
-    } catch (e) {
-      debugPrint("Failed to clear collection: $collectionPath, error: $e");
-    }
-  }
-  debugPrint("==== FINISHED FIRESTORE WIPE ====");
-}
-
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
@@ -40,9 +21,6 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-
-  // WIPE DB
-  await clearFirestoreDatabase();
 
   // Set system UI overlay style for a clean status bar.
   SystemChrome.setSystemUIOverlayStyle(

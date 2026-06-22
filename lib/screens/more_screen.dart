@@ -1,6 +1,8 @@
 import 'dart:convert';
 import '../utils/toast_helper.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'profile_screen.dart';
 import 'package:intl/intl.dart';
 import '../core/theme/theme.dart';
@@ -408,6 +410,15 @@ class _SettingsSheetState extends State<_SettingsSheet> {
 class _HelpSheet extends StatelessWidget {
   const _HelpSheet();
 
+  Future<void> _launchUrl(BuildContext context, String urlString) async {
+    final Uri url = Uri.parse(urlString);
+    if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+      if (context.mounted) {
+        ToastHelper.showError(context, 'Could not open link.');
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -434,22 +445,106 @@ class _HelpSheet extends StatelessWidget {
             ],
           ),
           const Divider(height: 16),
-          Text('Frequently Asked Questions', style: AppTypography.label),
-          const SizedBox(height: 10),
-          _buildFaqItem('How do I add a pause schedule for a tiffin customer?', 'Tap on the customer in the "Customers" list, and choose the "Paused" status button under their details. They will instantly stop showing in active counts.'),
-          _buildFaqItem('Can I generate receipts directly?', 'Yes, go to More -> Orders & Invoices, select an invoice, and tap print/share to generate a PDF copy.'),
-          const Divider(height: 24),
+          
+          Text('Contact Support', style: AppTypography.label),
+          const SizedBox(height: 12),
+          
           Row(
             children: [
-              const Icon(Icons.support_agent_rounded, color: AppColors.secondary, size: 20),
-              const SizedBox(width: 8),
-              Text('Contact Support', style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.bold)),
+              Expanded(
+                child: _buildContactCard(
+                  context,
+                  icon: Icons.call_rounded,
+                  title: 'Call Us',
+                  subtitle: '+91 93567 60939',
+                  color: Colors.blue,
+                  onTap: () => _launchUrl(context, 'tel:+919356760939'),
+                ),
+              ),
+              AppSpacing.hSm,
+              Expanded(
+                child: _buildContactCard(
+                  context,
+                  icon: FontAwesomeIcons.whatsapp,
+                  title: 'WhatsApp',
+                  subtitle: 'Chat Support',
+                  color: Colors.green,
+                  onTap: () => _launchUrl(context, 'https://wa.me/919356760939'),
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 4),
-          Text('Support available 9 AM - 6 PM: +91 1800 123 4567', style: AppTypography.caption),
+          AppSpacing.vSm,
+          Row(
+            children: [
+              Expanded(
+                child: _buildContactCard(
+                  context,
+                  icon: Icons.email_rounded,
+                  title: 'Email',
+                  subtitle: 'herambh.support@gmail.com',
+                  color: Colors.redAccent,
+                  onTap: () => _launchUrl(context, 'mailto:herambh.support@gmail.com'),
+                ),
+              ),
+              AppSpacing.hSm,
+              Expanded(
+                child: _buildContactCard(
+                  context,
+                  icon: Icons.language_rounded,
+                  title: 'Website',
+                  subtitle: 'Herambh Tech',
+                  color: Colors.orange,
+                  onTap: () => _launchUrl(context, 'https://herambh-tech.vercel.app/'),
+                ),
+              ),
+            ],
+          ),
+          
+          const Divider(height: 32),
+          Text('Frequently Asked Questions', style: AppTypography.label),
+          const SizedBox(height: 10),
+          _buildFaqItem('How do I generate a quotation?', 'Go to the More tab, select "Orders & Invoices", and click "Generate New Invoice" to create a professional PDF quotation for clients.'),
+          _buildFaqItem('How to pause a tiffin subscription?', 'Tap on the customer in the Customers tab, and change their status to "Paused". They will be excluded from the active count.'),
+          _buildFaqItem('Is my data safely backed up?', 'Yes! All your data is securely synced to the cloud in real-time, so you will never lose it even if you change phones.'),
           const SizedBox(height: 24),
         ],
+      ),
+    );
+  }
+
+  Widget _buildContactCard(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AppSpacing.borderRadiusMd,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.08),
+          borderRadius: AppSpacing.borderRadiusMd,
+          border: Border.all(color: color.withOpacity(0.2)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: color, size: 24),
+            const SizedBox(height: 12),
+            Text(title, style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.bold)),
+            Text(
+              subtitle, 
+              style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -11,12 +11,13 @@ class NotificationRepository {
     return _notificationsCollection
         .where('userId', isEqualTo: userId)
         .where('timestamp', isGreaterThanOrEqualTo: Timestamp.fromDate(oneDayAgo))
-        .orderBy('timestamp', descending: true)
         .snapshots()
         .map((snapshot) {
-      return snapshot.docs.map((doc) {
+      final list = snapshot.docs.map((doc) {
         return AppNotification.fromMap(doc.data() as Map<String, dynamic>, doc.id);
       }).toList();
+      list.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+      return list;
     });
   }
 

@@ -9,12 +9,13 @@ class InvoiceRepository {
   Stream<List<Quotation>> getInvoices(String userId) {
     return _invoicesCollection
         .where('userId', isEqualTo: userId)
-        .orderBy('createdAt', descending: true)
         .snapshots()
         .map((snapshot) {
-      return snapshot.docs.map((doc) {
+      final list = snapshot.docs.map((doc) {
         return Quotation.fromMap(doc.data() as Map<String, dynamic>, doc.id);
       }).toList();
+      list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return list;
     });
   }
 

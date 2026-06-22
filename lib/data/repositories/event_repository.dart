@@ -9,7 +9,6 @@ class EventRepository {
     return _firestore
         .collection(_collection)
         .where('userId', isEqualTo: userId)
-        .orderBy('eventDate')
         .snapshots()
         .map((snapshot) {
       return snapshot.docs.map((doc) => Event.fromMap(doc.data(), doc.id)).toList();
