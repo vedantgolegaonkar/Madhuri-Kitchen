@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 class AuthRepository {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -17,7 +18,7 @@ class AuthRepository {
         }
       }
     } catch (e) {
-      print("Error fetching user: $e");
+      debugPrint("Error fetching user: $e");
     }
     return null;
   }
