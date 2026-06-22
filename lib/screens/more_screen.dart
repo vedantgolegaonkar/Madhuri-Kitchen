@@ -335,19 +335,12 @@ class _InvoicesSheet extends StatelessWidget {
 
 
 
-class _SettingsSheet extends StatefulWidget {
+class _SettingsSheet extends StatelessWidget {
   const _SettingsSheet();
 
   @override
-  State<_SettingsSheet> createState() => _SettingsSheetState();
-}
-
-class _SettingsSheetState extends State<_SettingsSheet> {
-  bool _notiEnabled = true;
-  bool _autoBilling = false;
-
-  @override
   Widget build(BuildContext context) {
+    final appState = AppStateProvider.of(context);
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: const BoxDecoration(
@@ -375,18 +368,18 @@ class _SettingsSheetState extends State<_SettingsSheet> {
           SwitchListTile.adaptive(
             title: Text('Push Notifications', style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.bold)),
             subtitle: Text('Receive alerts for new event bookings & delivery issues', style: AppTypography.caption),
-            value: _notiEnabled,
+            value: appState.pushNotificationsEnabled,
             activeColor: AppColors.secondary,
-            onChanged: (val) => setState(() => _notiEnabled = val),
+            onChanged: (val) => appState.updateSettings(pushNotificationsEnabled: val),
             contentPadding: EdgeInsets.zero,
           ),
           const Divider(),
           SwitchListTile.adaptive(
             title: Text('Automatic Billing', style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.bold)),
             subtitle: Text('Auto-generate and send monthly invoices on 1st of month', style: AppTypography.caption),
-            value: _autoBilling,
+            value: appState.autoBillingEnabled,
             activeColor: AppColors.secondary,
-            onChanged: (val) => setState(() => _autoBilling = val),
+            onChanged: (val) => appState.updateSettings(autoBillingEnabled: val),
             contentPadding: EdgeInsets.zero,
           ),
           const Divider(),

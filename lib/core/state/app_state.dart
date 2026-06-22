@@ -243,6 +243,7 @@ class AppState extends ChangeNotifier {
     _profileAddress = "Your Address";
     _profileImagePath = null;
     _profileBase64Image = null;
+    _isOnboarded = false;
     notifyListeners();
 
     try {
@@ -274,6 +275,9 @@ class AppState extends ChangeNotifier {
   String? _profileBase64Image;
   bool _isOnboarded = false;
 
+  bool _pushNotificationsEnabled = true;
+  bool _autoBillingEnabled = false;
+
   String get profileName => _profileName;
   String get profileBusinessName => _profileBusinessName;
   String get profileEmail => _profileEmail;
@@ -282,6 +286,8 @@ class AppState extends ChangeNotifier {
   String? get profileImagePath => _profileImagePath;
   String? get profileBase64Image => _profileBase64Image;
   bool get isOnboarded => _isOnboarded;
+  bool get pushNotificationsEnabled => _pushNotificationsEnabled;
+  bool get autoBillingEnabled => _autoBillingEnabled;
 
   Future<void> _loadProfileData() async {
     try {
@@ -294,6 +300,8 @@ class AppState extends ChangeNotifier {
       _profileImagePath = prefs.getString('profile_image_path');
       _profileBase64Image = prefs.getString('profile_image_base64');
       _isOnboarded = prefs.getBool('profile_is_onboarded') ?? false;
+      _pushNotificationsEnabled = prefs.getBool('push_notifications_enabled') ?? true;
+      _autoBillingEnabled = prefs.getBool('auto_billing_enabled') ?? false;
       notifyListeners();
     } catch (e) {
       debugPrint("Error loading profile: $e");
@@ -375,6 +383,31 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Future<void> updateSettings({bool? pushNotificationsEnabled, bool? autoBillingEnabled}) async {
+    if (pushNotificationsEnabled != null) {
+      _pushNotificationsEnabled = pushNotificationsEnabled;
+      if (pushNotificationsEnabled) {
+        await LocalNotificationService.initialize();
+      }
+    }
+    if (autoBillingEnabled != null) {
+      _autoBillingEnabled = autoBillingEnabled;
+    }
+    notifyListeners();
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (pushNotificationsEnabled != null) {
+        await prefs.setBool('push_notifications_enabled', pushNotificationsEnabled);
+      }
+      if (autoBillingEnabled != null) {
+        await prefs.setBool('auto_billing_enabled', autoBillingEnabled);
+      }
+    } catch (e) {
+      debugPrint("Error saving settings: $e");
+    }
+  }
+
   // --- Notifications Database ---
   List<AppNotification> _notifications = [];
 
@@ -435,7 +468,10 @@ class AppState extends ChangeNotifier {
         _profilePhone = data['phone'] ?? _profilePhone;
         _profileAddress = data['address'] ?? _profileAddress;
         _profileBase64Image = data['imageBase64'] ?? _profileBase64Image;
-        _isOnboarded = data['isOnboarded'] ?? _isOnboarded;
+        _isOnboarded = data['isOnboarded'] ?? false;
+        notifyListeners();
+      } else {
+        _isOnboarded = false;
         notifyListeners();
       }
     });

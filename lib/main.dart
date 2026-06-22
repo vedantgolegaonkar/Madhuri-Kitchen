@@ -7,6 +7,7 @@ import 'core/state/app_state_provider.dart';
 import 'navigation/app_navigation_shell.dart';
 import 'screens/auth_screen.dart';
 import 'screens/onboarding_screen.dart';
+import 'screens/splash_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:firebase_core/firebase_core.dart';
@@ -55,9 +56,7 @@ class MadhurisKitchenApp extends StatelessWidget {
       title: "Madhuri's Kitchen",
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      home: appState.isAuthenticated 
-          ? (appState.isOnboarded ? const AppNavigationShell() : const OnboardingScreen()) 
-          : const AuthScreen(),
+      home: const SplashScreen(),
     );
   }
 }
