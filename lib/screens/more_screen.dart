@@ -126,6 +126,35 @@ class MoreScreen extends StatelessWidget {
             label: 'Help & Support',
             onTap: () => _showSheet(context, const _HelpSheet()),
           ),
+          const Divider(height: 32, indent: 16, endIndent: 16),
+          _buildMenuItem(
+            context: context,
+            icon: Icons.logout_rounded,
+            label: 'Logout',
+            onTap: () {
+              showDialog(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Confirm Logout'),
+                  content: const Text('Are you sure you want to logout?'),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      child: const Text('Cancel'),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.of(ctx).pop();
+                        appState.logoutUser();
+                      },
+                      style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                      child: const Text('Logout'),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
         ],
       ),
     );

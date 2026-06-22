@@ -5,8 +5,13 @@ class EventRepository {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final String _collection = 'events';
 
-  Stream<List<Event>> getEvents() {
-    return _firestore.collection(_collection).orderBy('eventDate').snapshots().map((snapshot) {
+  Stream<List<Event>> getEvents(String userId) {
+    return _firestore
+        .collection(_collection)
+        .where('userId', isEqualTo: userId)
+        .orderBy('eventDate')
+        .snapshots()
+        .map((snapshot) {
       return snapshot.docs.map((doc) => Event.fromMap(doc.data(), doc.id)).toList();
     });
   }

@@ -6,9 +6,10 @@ class NotificationRepository {
       FirebaseFirestore.instance.collection('notifications');
 
   /// Fetches real-time notifications created within the last 24 hours.
-  Stream<List<AppNotification>> getRecentNotifications() {
+  Stream<List<AppNotification>> getRecentNotifications(String userId) {
     final oneDayAgo = DateTime.now().subtract(const Duration(days: 1));
     return _notificationsCollection
+        .where('userId', isEqualTo: userId)
         .where('timestamp', isGreaterThanOrEqualTo: Timestamp.fromDate(oneDayAgo))
         .orderBy('timestamp', descending: true)
         .snapshots()
@@ -31,9 +32,12 @@ class NotificationRepository {
     await _notificationsCollection.doc(notification.id).update(notification.toMap());
   }
 
-  /// Marks all notifications as read.
-  Future<void> markAllAsRead() async {
-    final snapshot = await _notificationsCollection.where('isRead', isEqualTo: false).get();
+  /// Marks all notifications as read for a user.
+  Future<void> markAllAsRead(String userId) async {
+    final snapshot = await _notificationsCollection
+        .where('userId', isEqualTo: userId)
+        .where('isRead', isEqualTo: false)
+        .get();
     final batch = FirebaseFirestore.instance.batch();
     
     for (var doc in snapshot.docs) {

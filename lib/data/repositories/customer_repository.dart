@@ -5,8 +5,12 @@ class CustomerRepository {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final String _collection = 'customers';
 
-  Stream<List<Customer>> getCustomers() {
-    return _firestore.collection(_collection).snapshots().map((snapshot) {
+  Stream<List<Customer>> getCustomers(String userId) {
+    return _firestore
+        .collection(_collection)
+        .where('userId', isEqualTo: userId)
+        .snapshots()
+        .map((snapshot) {
       return snapshot.docs.map((doc) => Customer.fromMap(doc.data(), doc.id)).toList();
     });
   }

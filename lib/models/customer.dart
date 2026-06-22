@@ -4,6 +4,7 @@ import 'payment_record.dart';
 
 class Customer {
   final String id;
+  final String userId;
   final String name;
   final String phone;
   final String subscriptionType;
@@ -18,6 +19,7 @@ class Customer {
 
   Customer({
     required this.id,
+    this.userId = '',
     required this.name,
     required this.phone,
     required this.subscriptionType,
@@ -33,6 +35,7 @@ class Customer {
 
   Customer copyWith({
     String? id,
+    String? userId,
     String? name,
     String? phone,
     String? subscriptionType,
@@ -47,6 +50,7 @@ class Customer {
   }) {
     return Customer(
       id: id ?? this.id,
+      userId: userId ?? this.userId,
       name: name ?? this.name,
       phone: phone ?? this.phone,
       subscriptionType: subscriptionType ?? this.subscriptionType,
@@ -64,6 +68,7 @@ class Customer {
   Map<String, dynamic> toMap() {
     return {
       'id': id,
+      'userId': userId,
       'name': name,
       'phone': phone,
       'subscriptionType': subscriptionType,
@@ -81,6 +86,7 @@ class Customer {
   factory Customer.fromMap(Map<String, dynamic> map, String id) {
     return Customer(
       id: id,
+      userId: map['userId'] ?? '',
       name: map['name'] ?? '',
       phone: map['phone'] ?? '',
       subscriptionType: map['subscriptionType'] ?? '',

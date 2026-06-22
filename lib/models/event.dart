@@ -3,6 +3,7 @@ import '../widgets/status_chip.dart';
 
 class Event {
   final String id;
+  final String userId;
   final String eventName;
   final String clientName;
   final String mobileNumber;
@@ -20,6 +21,7 @@ class Event {
 
   Event({
     required this.id,
+    this.userId = '',
     required this.eventName,
     this.clientName = 'Unknown',
     this.mobileNumber = '',
@@ -45,6 +47,7 @@ class Event {
 
   Event copyWith({
     String? id,
+    String? userId,
     String? eventName,
     String? clientName,
     String? mobileNumber,
@@ -61,6 +64,7 @@ class Event {
   }) {
     return Event(
       id: id ?? this.id,
+      userId: userId ?? this.userId,
       eventName: eventName ?? this.eventName,
       clientName: clientName ?? this.clientName,
       mobileNumber: mobileNumber ?? this.mobileNumber,
@@ -80,6 +84,7 @@ class Event {
   Map<String, dynamic> toMap() {
     return {
       'id': id,
+      'userId': userId,
       'eventName': eventName,
       'clientName': clientName,
       'mobileNumber': mobileNumber,
@@ -99,6 +104,7 @@ class Event {
   factory Event.fromMap(Map<String, dynamic> map, String id) {
     return Event(
       id: id,
+      userId: map['userId'] ?? '',
       eventName: map['eventName'] ?? '',
       clientName: map['clientName'] ?? '',
       mobileNumber: map['mobileNumber'] ?? '',

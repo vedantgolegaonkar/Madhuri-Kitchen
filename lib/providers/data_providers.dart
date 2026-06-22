@@ -23,10 +23,10 @@ final quotationRepositoryProvider = Provider<QuotationRepository>((ref) {
 
 final customersStreamProvider = StreamProvider<List<Customer>>((ref) {
   final repo = ref.watch(customerRepositoryProvider);
-  return repo.getCustomers();
+  return repo.getCustomers('');
 });
 
 final eventsStreamProvider = StreamProvider<List<Event>>((ref) {
   final repo = ref.watch(eventRepositoryProvider);
-  return repo.getEvents();
+  return repo.getEvents('');
 });

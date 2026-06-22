@@ -2,7 +2,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../services/email_service.dart';
 import '../../widgets/status_chip.dart';
 import '../../models/customer.dart';
 import '../../models/event.dart';
@@ -11,6 +13,8 @@ import '../../data/repositories/customer_repository.dart';
 import '../../data/repositories/event_repository.dart';
 import '../../data/repositories/notification_repository.dart';
 import '../../data/repositories/invoice_repository.dart';
+import 'package:crypto/crypto.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/profile_repository.dart';
 
 import '../../models/app_notification.dart';
@@ -114,14 +118,161 @@ class Reminder {
 
 /// Centralized state container for the application.
 class AppState extends ChangeNotifier {
+  // --- Auth Fields ---
+  bool _isAuthenticated = false;
+  String? _currentUserId;
+  String? _currentUserEmailOrPhone;
+
+  bool get isAuthenticated => _isAuthenticated;
+  String? get currentUserId => _currentUserId;
+  String? get currentUserEmailOrPhone => _currentUserEmailOrPhone;
+
+  String _hashPin(String pin) {
+    final bytes = utf8.encode(pin);
+    return sha256.convert(bytes).toString();
+  }
+
+  Future<void> checkAuthSession() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedId = prefs.getString('auth_user_id');
+      final savedEmailOrPhone = prefs.getString('auth_email_or_phone');
+      final savedIsAuthenticated = prefs.getBool('auth_is_authenticated') ?? false;
+
+      if (savedIsAuthenticated && savedId != null && savedEmailOrPhone != null) {
+        _currentUserId = savedId;
+        _currentUserEmailOrPhone = savedEmailOrPhone;
+        _isAuthenticated = true;
+        _setupStreams();
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint("Error checking auth session: $e");
+    }
+  }
+
+  Future<String> sendRegistrationOtp(String emailOrPhone) async {
+    final random = Random();
+    final otp = (100000 + random.nextInt(900000)).toString();
+
+    final isEmail = emailOrPhone.contains('@');
+    if (isEmail) {
+      // Send email via SMTP EmailService
+      await EmailService.sendOtpEmail(emailOrPhone, otp);
+    } else {
+      // Send local push notification for mobile OTP
+      await LocalNotificationService.showInstantNotification(
+        id: 999,
+        title: "Madhuri's Kitchen Verification",
+        body: "Your registration OTP code is: $otp",
+      );
+    }
+
+    return otp;
+  }
+
+  Future<bool> registerUser({required String emailOrPhone, required String pin}) async {
+    try {
+      final existingUser = await _authRepo.getUser(emailOrPhone);
+      if (existingUser != null) {
+        return false;
+      }
+
+      final id = 'usr_${DateTime.now().millisecondsSinceEpoch}';
+      final pinHash = _hashPin(pin);
+      await _authRepo.createUser(id: id, emailOrPhone: emailOrPhone, pinHash: pinHash);
+
+      _currentUserId = id;
+      _currentUserEmailOrPhone = emailOrPhone;
+      _isAuthenticated = true;
+      _setupStreams();
+      notifyListeners();
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('auth_user_id', id);
+      await prefs.setString('auth_email_or_phone', emailOrPhone);
+      await prefs.setBool('auth_is_authenticated', true);
+      return true;
+    } catch (e) {
+      debugPrint("Error registering user: $e");
+      return false;
+    }
+  }
+
+  Future<bool> loginUser({required String emailOrPhone, required String pin}) async {
+    try {
+      final user = await _authRepo.getUser(emailOrPhone);
+      if (user == null) {
+        return false;
+      }
+
+      final pinHash = _hashPin(pin);
+      if (user['pinHash'] == pinHash) {
+        _currentUserId = user['id'];
+        _currentUserEmailOrPhone = emailOrPhone;
+        _isAuthenticated = true;
+        _setupStreams();
+        notifyListeners();
+
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('auth_user_id', user['id']);
+        await prefs.setString('auth_email_or_phone', emailOrPhone);
+        await prefs.setBool('auth_is_authenticated', true);
+        return true;
+      }
+      return false;
+    } catch (e) {
+      debugPrint("Error logging in: $e");
+      return false;
+    }
+  }
+
+  Future<void> logoutUser() async {
+    _currentUserId = null;
+    _currentUserEmailOrPhone = null;
+    _isAuthenticated = false;
+    _cancelStreams();
+    _customers.clear();
+    _events.clear();
+    _notifications.clear();
+    _invoices.clear();
+    _profileName = "Your Name";
+    _profileBusinessName = "Your Business";
+    _profileEmail = "you@example.com";
+    _profilePhone = "";
+    _profileAddress = "Your Address";
+    _profileImagePath = null;
+    _profileBase64Image = null;
+    notifyListeners();
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('auth_user_id');
+      await prefs.remove('auth_email_or_phone');
+      await prefs.setBool('auth_is_authenticated', false);
+
+      await prefs.remove('profile_name');
+      await prefs.remove('profile_business_name');
+      await prefs.remove('profile_email');
+      await prefs.remove('profile_phone');
+      await prefs.remove('profile_address');
+      await prefs.remove('profile_image_path');
+      await prefs.remove('profile_image_base64');
+      await prefs.remove('profile_is_onboarded');
+    } catch (e) {
+      debugPrint("Error logging out: $e");
+    }
+  }
+
   // --- Profile Fields ---
-  String _profileName = "Madhuri Kulkarni";
-  String _profileBusinessName = "Madhuri's Kitchen";
-  String _profileEmail = "madhuri@kitchen.com";
-  String _profilePhone = "+91 98765 43210";
-  String _profileAddress = "123, Food Street, Pune, Maharashtra";
+  String _profileName = "";
+  String _profileBusinessName = "";
+  String _profileEmail = "";
+  String _profilePhone = "";
+  String _profileAddress = "";
   String? _profileImagePath;
   String? _profileBase64Image;
+  bool _isOnboarded = false;
 
   String get profileName => _profileName;
   String get profileBusinessName => _profileBusinessName;
@@ -130,17 +281,19 @@ class AppState extends ChangeNotifier {
   String get profileAddress => _profileAddress;
   String? get profileImagePath => _profileImagePath;
   String? get profileBase64Image => _profileBase64Image;
+  bool get isOnboarded => _isOnboarded;
 
   Future<void> _loadProfileData() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      _profileName = prefs.getString('profile_name') ?? "Madhuri Kulkarni";
-      _profileBusinessName = prefs.getString('profile_business_name') ?? "Madhuri's Kitchen";
-      _profileEmail = prefs.getString('profile_email') ?? "madhuri@kitchen.com";
-      _profilePhone = prefs.getString('profile_phone') ?? "+91 98765 43210";
-      _profileAddress = prefs.getString('profile_address') ?? "123, Food Street, Pune, Maharashtra";
+      _profileName = prefs.getString('profile_name') ?? "";
+      _profileBusinessName = prefs.getString('profile_business_name') ?? "";
+      _profileEmail = prefs.getString('profile_email') ?? "";
+      _profilePhone = prefs.getString('profile_phone') ?? "";
+      _profileAddress = prefs.getString('profile_address') ?? "";
       _profileImagePath = prefs.getString('profile_image_path');
       _profileBase64Image = prefs.getString('profile_image_base64');
+      _isOnboarded = prefs.getBool('profile_is_onboarded') ?? false;
       notifyListeners();
     } catch (e) {
       debugPrint("Error loading profile: $e");
@@ -169,15 +322,35 @@ class AppState extends ChangeNotifier {
       await prefs.setString('profile_phone', phone);
       await prefs.setString('profile_address', address);
 
-      await _profileRepo.updateProfile({
-        'name': name,
-        'businessName': businessName,
-        'email': email,
-        'phone': phone,
-        'address': address,
-      });
+      if (_currentUserId != null) {
+        await _profileRepo.updateProfile(_currentUserId!, {
+          'name': name,
+          'businessName': businessName,
+          'email': email,
+          'phone': phone,
+          'address': address,
+        });
+      }
     } catch (e) {
       debugPrint("Error saving profile: $e");
+    }
+  }
+
+  Future<void> completeOnboarding() async {
+    _isOnboarded = true;
+    notifyListeners();
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('profile_is_onboarded', true);
+
+      if (_currentUserId != null) {
+        await _profileRepo.updateProfile(_currentUserId!, {
+          'isOnboarded': true,
+        });
+      }
+    } catch (e) {
+      debugPrint("Error saving onboarding state: $e");
     }
   }
 
@@ -193,7 +366,9 @@ class AppState extends ChangeNotifier {
       final base64Image = base64Encode(bytes);
       _profileBase64Image = base64Image;
       await prefs.setString('profile_image_base64', base64Image);
-      await _profileRepo.updateProfile({'imageBase64': base64Image});
+      if (_currentUserId != null) {
+        await _profileRepo.updateProfile(_currentUserId!, {'imageBase64': base64Image});
+      }
       notifyListeners();
     } catch (e) {
       debugPrint("Error saving profile image path: $e");
@@ -218,6 +393,7 @@ class AppState extends ChangeNotifier {
   final NotificationRepository _notificationRepo = NotificationRepository();
   final InvoiceRepository _invoiceRepo = InvoiceRepository();
   final ProfileRepository _profileRepo = ProfileRepository();
+  final AuthRepository _authRepo = AuthRepository();
   
   StreamSubscription? _customerSub;
   StreamSubscription? _eventSub;
@@ -226,24 +402,32 @@ class AppState extends ChangeNotifier {
   StreamSubscription? _profileSub;
 
   AppState() {
+    checkAuthSession();
     _loadProfileData();
-    _customerSub = _customerRepo.getCustomers().listen((data) {
+  }
+
+  void _setupStreams() {
+    if (_currentUserId == null) return;
+    final userId = _currentUserId!;
+    _cancelStreams();
+
+    _customerSub = _customerRepo.getCustomers(userId).listen((data) {
       _customers = data;
       notifyListeners();
     });
-    _eventSub = _eventRepo.getEvents().listen((data) {
+    _eventSub = _eventRepo.getEvents(userId).listen((data) {
       _events = data;
       notifyListeners();
     });
-    _notificationSub = _notificationRepo.getRecentNotifications().listen((data) {
+    _notificationSub = _notificationRepo.getRecentNotifications(userId).listen((data) {
       _notifications = data;
       notifyListeners();
     });
-    _invoiceSub = _invoiceRepo.getInvoices().listen((data) {
+    _invoiceSub = _invoiceRepo.getInvoices(userId).listen((data) {
       _invoices = data;
       notifyListeners();
     });
-    _profileSub = _profileRepo.getProfileStream().listen((data) {
+    _profileSub = _profileRepo.getProfileStream(userId).listen((data) {
       if (data != null) {
         _profileName = data['name'] ?? _profileName;
         _profileBusinessName = data['businessName'] ?? _profileBusinessName;
@@ -251,18 +435,23 @@ class AppState extends ChangeNotifier {
         _profilePhone = data['phone'] ?? _profilePhone;
         _profileAddress = data['address'] ?? _profileAddress;
         _profileBase64Image = data['imageBase64'] ?? _profileBase64Image;
+        _isOnboarded = data['isOnboarded'] ?? _isOnboarded;
         notifyListeners();
       }
     });
   }
 
-  @override
-  void dispose() {
+  void _cancelStreams() {
     _customerSub?.cancel();
     _eventSub?.cancel();
     _notificationSub?.cancel();
     _invoiceSub?.cancel();
     _profileSub?.cancel();
+  }
+
+  @override
+  void dispose() {
+    _cancelStreams();
     super.dispose();
   }
 
@@ -408,7 +597,9 @@ class AppState extends ChangeNotifier {
   }
 
   void markAllNotificationsRead() {
-    _notificationRepo.markAllAsRead();
+    if (_currentUserId != null) {
+      _notificationRepo.markAllAsRead(_currentUserId!);
+    }
   }
 
   // --- Today's Tiffins Count ---
@@ -486,26 +677,32 @@ class AppState extends ChangeNotifier {
 
   // --- Operations ---
   void addCustomer(Customer customer) {
-    _customerRepo.addCustomer(customer);
+    if (_currentUserId == null) return;
+    final finalCustomer = customer.copyWith(userId: _currentUserId);
+    _customerRepo.addCustomer(finalCustomer);
     _notificationRepo.addNotification(AppNotification(
       id: 'n_${DateTime.now().millisecondsSinceEpoch}',
+      userId: _currentUserId!,
       type: NotificationType.customerCreated,
       title: 'New Customer Added',
-      description: '${customer.name} has been added as a customer.',
+      description: '${finalCustomer.name} has been added as a customer.',
       timestamp: DateTime.now(),
-      relatedId: customer.id,
+      relatedId: finalCustomer.id,
     ));
   }
 
   void updateCustomer(Customer updatedCustomer) {
-    _customerRepo.updateCustomer(updatedCustomer);
+    if (_currentUserId == null) return;
+    final finalCustomer = updatedCustomer.userId.isEmpty ? updatedCustomer.copyWith(userId: _currentUserId) : updatedCustomer;
+    _customerRepo.updateCustomer(finalCustomer);
     _notificationRepo.addNotification(AppNotification(
       id: 'n_${DateTime.now().millisecondsSinceEpoch}',
+      userId: _currentUserId!,
       type: NotificationType.customerEdited,
       title: 'Customer Updated',
-      description: 'Details for ${updatedCustomer.name} were updated.',
+      description: 'Details for ${finalCustomer.name} were updated.',
       timestamp: DateTime.now(),
-      relatedId: updatedCustomer.id,
+      relatedId: finalCustomer.id,
     ));
   }
 
@@ -539,17 +736,19 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> addEvent(Event event) async {
+    if (_currentUserId == null) return;
     String? deviceEventId;
     if (event.status == StatusType.active) {
       deviceEventId = await CalendarSyncService.syncEventToDevice(event);
     }
-    final finalEvent = event.copyWith(deviceCalendarEventId: deviceEventId);
+    final finalEvent = event.copyWith(userId: _currentUserId, deviceCalendarEventId: deviceEventId);
     if (finalEvent.status == StatusType.active) {
       LocalNotificationService.scheduleEventReminders(finalEvent);
     }
     _eventRepo.addEvent(finalEvent);
     _notificationRepo.addNotification(AppNotification(
       id: 'n_${DateTime.now().millisecondsSinceEpoch}',
+      userId: _currentUserId!,
       type: NotificationType.eventCreated,
       title: 'New Event Scheduled',
       description: '${finalEvent.eventName} was added to the calendar.',
@@ -559,6 +758,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> updateEvent(Event updatedEvent) async {
+    if (_currentUserId == null) return;
     String? deviceEventId = updatedEvent.deviceCalendarEventId;
     if (updatedEvent.status != StatusType.active) {
       await CalendarSyncService.deleteEventBySearch(updatedEvent);
@@ -566,7 +766,7 @@ class AppState extends ChangeNotifier {
     } else {
       deviceEventId = await CalendarSyncService.syncEventToDevice(updatedEvent);
     }
-    final finalEvent = updatedEvent.copyWith(deviceCalendarEventId: deviceEventId);
+    final finalEvent = updatedEvent.userId.isEmpty ? updatedEvent.copyWith(userId: _currentUserId, deviceCalendarEventId: deviceEventId) : updatedEvent.copyWith(deviceCalendarEventId: deviceEventId);
     if (finalEvent.status == StatusType.active) {
       LocalNotificationService.scheduleEventReminders(finalEvent);
     } else {
@@ -575,6 +775,7 @@ class AppState extends ChangeNotifier {
     _eventRepo.updateEvent(finalEvent);
     _notificationRepo.addNotification(AppNotification(
       id: 'n_${DateTime.now().millisecondsSinceEpoch}',
+      userId: _currentUserId!,
       type: NotificationType.eventEdited,
       title: 'Event Updated',
       description: '${finalEvent.eventName} details were updated.',
@@ -604,6 +805,7 @@ class AppState extends ChangeNotifier {
     _eventRepo.updateEvent(finalEvent);
     _notificationRepo.addNotification(AppNotification(
       id: 'n_${DateTime.now().millisecondsSinceEpoch}',
+      userId: _currentUserId!,
       type: NotificationType.eventEdited,
       title: 'Event Status Changed',
       description: '${event.eventName} status changed to ${newStatus.name}.',
@@ -620,7 +822,8 @@ class AppState extends ChangeNotifier {
   }
 
   void addInvoice(Quotation invoice) {
-    _invoiceRepo.addInvoice(invoice);
+    if (_currentUserId == null) return;
+    _invoiceRepo.addInvoice(invoice.copyWith(userId: _currentUserId));
   }
 
   Future<void> deleteEvent(String id) async {

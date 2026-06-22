@@ -16,6 +16,7 @@ enum NotificationType {
 /// Notification Model for Firestore
 class AppNotification {
   final String id;
+  final String userId;
   final NotificationType type;
   final String title;
   final String description;
@@ -25,6 +26,7 @@ class AppNotification {
 
   AppNotification({
     required this.id,
+    this.userId = '',
     required this.type,
     required this.title,
     required this.description,
@@ -38,6 +40,7 @@ class AppNotification {
   }) {
     return AppNotification(
       id: id,
+      userId: userId,
       type: type,
       title: title,
       description: description,
@@ -50,6 +53,7 @@ class AppNotification {
   Map<String, dynamic> toMap() {
     return {
       'id': id,
+      'userId': userId,
       'type': type.name,
       'title': title,
       'description': description,
@@ -62,6 +66,7 @@ class AppNotification {
   factory AppNotification.fromMap(Map<String, dynamic> map, String id) {
     return AppNotification(
       id: id,
+      userId: map['userId'] ?? '',
       type: NotificationType.values.firstWhere(
         (e) => e.name == map['type'],
         orElse: () => NotificationType.eventReminder,

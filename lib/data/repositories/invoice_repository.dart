@@ -6,8 +6,9 @@ class InvoiceRepository {
       FirebaseFirestore.instance.collection('invoices');
 
   /// Fetches a real-time stream of all invoices/quotations.
-  Stream<List<Quotation>> getInvoices() {
+  Stream<List<Quotation>> getInvoices(String userId) {
     return _invoicesCollection
+        .where('userId', isEqualTo: userId)
         .orderBy('createdAt', descending: true)
         .snapshots()
         .map((snapshot) {
