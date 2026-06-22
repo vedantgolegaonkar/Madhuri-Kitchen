@@ -7,6 +7,7 @@ import 'profile_screen.dart';
 import 'package:intl/intl.dart';
 import '../core/theme/theme.dart';
 import '../core/state/app_state_provider.dart';
+import '../core/state/app_state.dart';
 import '../models/quotation.dart';
 import '../widgets/widgets.dart';
 import 'quotation_generator_screen.dart';
@@ -429,6 +430,21 @@ class _SettingsSheet extends StatelessWidget {
               ToastHelper.showSuccess(context, 'Backup successful!');
             },
           ),
+          const Divider(),
+          ListTile(
+            title: Text('Delete Account', style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.bold, color: AppColors.danger)),
+            subtitle: Text('Permanently delete your account and all data', style: AppTypography.caption),
+            trailing: const Icon(Icons.delete_forever_rounded, color: AppColors.danger),
+            contentPadding: EdgeInsets.zero,
+            onTap: () {
+              Navigator.of(context).pop();
+              showDialog(
+                context: context,
+                barrierDismissible: false,
+                builder: (ctx) => _DeleteAccountDialog(appState: appState),
+              );
+            },
+          ),
           const SizedBox(height: 24),
         ],
       ),
@@ -589,6 +605,68 @@ class _HelpSheet extends StatelessWidget {
           Text(answer, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
         ],
       ),
+    );
+  }
+}
+
+class _DeleteAccountDialog extends StatefulWidget {
+  final AppState appState;
+
+  const _DeleteAccountDialog({required this.appState});
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  bool _isDeleting = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Delete Account & Data?'),
+      content: _isDeleting
+          ? Row(
+              children: [
+                const CircularProgressIndicator(color: AppColors.danger),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    'Deleting your account and associated data. Please wait...',
+                    style: AppTypography.bodyMedium,
+                  ),
+                ),
+              ],
+            )
+          : const Text(
+              'Are you sure you want to permanently delete your account and all associated data (customers, events, invoices, notifications)? This action is irreversible.',
+            ),
+      actions: _isDeleting
+          ? []
+          : [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () async {
+                  setState(() {
+                    _isDeleting = true;
+                  });
+                  final success = await widget.appState.deleteUserAccount();
+                  if (context.mounted) {
+                    Navigator.of(context).pop(); // Close dialog
+                    if (success) {
+                      ToastHelper.showSuccess(context, 'Account deleted successfully.');
+                    } else {
+                      ToastHelper.showError(context, 'Failed to delete account. Please try again.');
+                    }
+                  }
+                },
+                style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                child: const Text('Delete Account'),
+              ),
+            ],
     );
   }
 }

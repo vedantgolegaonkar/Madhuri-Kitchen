@@ -282,6 +282,86 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Future<bool> deleteUserAccount() async {
+    final userId = _currentUserId;
+    if (userId == null) {
+      debugPrint("DELETE ACCOUNT ERROR: No user logged in.");
+      return false;
+    }
+
+    try {
+      final firestore = FirebaseFirestore.instance;
+
+      // 1. Delete all user-specific customers
+      final customersSnapshot = await firestore
+          .collection('customers')
+          .where('userId', isEqualTo: userId)
+          .get();
+      for (var doc in customersSnapshot.docs) {
+        await doc.reference.delete();
+      }
+
+      // 2. Delete all user-specific events
+      final eventsSnapshot = await firestore
+          .collection('events')
+          .where('userId', isEqualTo: userId)
+          .get();
+      for (var doc in eventsSnapshot.docs) {
+        await doc.reference.delete();
+      }
+
+      // 3. Delete all user-specific invoices
+      final invoicesSnapshot = await firestore
+          .collection('invoices')
+          .where('userId', isEqualTo: userId)
+          .get();
+      for (var doc in invoicesSnapshot.docs) {
+        await doc.reference.delete();
+      }
+
+      // 4. Delete all user-specific quotations
+      final quotationsSnapshot = await firestore
+          .collection('quotations')
+          .where('userId', isEqualTo: userId)
+          .get();
+      for (var doc in quotationsSnapshot.docs) {
+        await doc.reference.delete();
+      }
+
+      // 5. Delete all user-specific notifications
+      final notificationsSnapshot = await firestore
+          .collection('notifications')
+          .where('userId', isEqualTo: userId)
+          .get();
+      for (var doc in notificationsSnapshot.docs) {
+        await doc.reference.delete();
+      }
+
+      // 6. Delete user settings profile sub-document
+      try {
+        await firestore
+            .collection('users')
+            .doc(userId)
+            .collection('settings')
+            .doc('profile')
+            .delete();
+      } catch (e) {
+        debugPrint("Error deleting user profile document: $e");
+      }
+
+      // 7. Delete the user document itself
+      await firestore.collection('users').doc(userId).delete();
+
+      // 8. Clear local state and shared preferences by logging out
+      await logoutUser();
+
+      return true;
+    } catch (e) {
+      debugPrint("DELETE ACCOUNT ERROR: $e");
+      return false;
+    }
+  }
+
   // --- Profile Fields ---
   String _profileName = "";
   String _profileBusinessName = "";
